@@ -302,6 +302,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 .voice-dlg .row button { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); font-weight: 600; white-space: nowrap; }
 .voice-dlg input[type=range] { width: 100%; }
 .voice-dlg .small-note { font-size: .78rem; }
+.vall { font-size: .8rem; color: var(--muted); } .vall ul { margin: 6px 0 0; padding-left: 1.2em; max-height: 9rem; overflow: auto; }
 .voice-link { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 2px 12px; font-size: .82rem; color: var(--muted); margin-top: 10px; }
 .modal { position: fixed; inset: 0; z-index: 60; background: rgba(15,20,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog { width: min(100%, 380px); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.25); display: grid; gap: 10px; }
@@ -727,7 +728,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   }
   function pickVoice(lang) {
     var base = lang.slice(0, 2).toLowerCase(), cands = voicesFor(base);
-    if (vset[base]) { var chosen = cands.find(function (v) { return v.name === vset[base]; }); if (chosen) return chosen; }
+    if (vset[base]) { var chosen = VOICES.find(function (v) { return v.name === vset[base]; }); if (chosen) return chosen; }
     return cands.slice().sort(function (a, b) { return scoreVoice(b, lang) - scoreVoice(a, lang); })[0] || null;
   }
   function speak(txt, lang) {
@@ -755,11 +756,14 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
         var list = voicesFor(L[0]), cur = pickVoice(L[1]);
         var sel = h("select", { onchange: function (e) { vset[L[0]] = e.target.value; saveVset(); build(); } },
           h("option", { value: "" }, "おまかせ" + (cur && !vset[L[0]] ? "(" + cur.name + ")" : "")),
-          list.map(function (v) { return h("option", { value: v.name }, v.name + "  [" + v.lang + "]" + (v.localService === false ? " ☁" : "")); }));
+          list.map(function (v) { return h("option", { value: v.name }, v.name + "  [" + v.lang + "]" + (v.localService === false ? " ☁" : "")); }),
+          VOICES.filter(function (v) { return list.indexOf(v) < 0; }).map(function (v) { return h("option", { value: v.name }, "(他の言語) " + v.name + "  [" + (v.lang || "?") + "]"); }));
         sel.value = vset[L[0]] || "";
         box.append(h("label", {}, L[2] + "の声", h("span", { class: "row" }, sel, h("button", { type: "button", class: "ghost", onclick: function () { speak(L[3], L[1]); } }, "▶ 試す"))));
         if (!list.length) box.append(h("p", { class: "msg" }, L[2] + "の声がこのブラウザに見つかりません。"));
       });
+      if (all) box.append(h("details", { class: "vall" }, h("summary", {}, "このブラウザの声の一覧(" + all + "個)"),
+        h("ul", {}, VOICES.map(function (v) { return h("li", {}, v.name + " [" + (v.lang || "?") + "]" + (v.localService === false ? " ☁" : "")); }))));
       var rate = h("input", { type: "range", min: "0.6", max: "1.2", step: "0.05", value: String(vset.rate || 0.9), oninput: function (e) { vset.rate = +e.target.value; rv.textContent = vset.rate.toFixed(2) + "倍"; saveVset(); } });
       var rv = h("span", {}, (vset.rate || 0.9).toFixed(2) + "倍");
       box.append(h("label", {}, "読む速さ ", rv, rate));
