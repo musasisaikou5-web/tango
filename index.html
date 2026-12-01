@@ -153,6 +153,21 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 .dialog .ghost { background: transparent; color: var(--accent); }
 .dialog .msg { min-height: 1.2em; font-size: .85rem; color: var(--ng); }
 .dialog .msg.ok { color: var(--ok); }
+
+.srs-counts { display: flex; gap: 14px; justify-content: center; margin: 14px 0 8px; font-family: var(--f-mono); font-size: .95rem; }
+.srs-counts .cn { color: #1f56c3; } .srs-counts .cl { color: #c0331f; } .srs-counts .cr { color: #157a3a; }
+.srs-counts b { font-weight: 700; } .srs-counts .cur { text-decoration: underline; text-underline-offset: 4px; }
+.srs-grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.srs-grade button { padding: 10px 4px; border-radius: 8px; font-weight: 700; font-size: .95rem; border: 1px solid var(--line); background: var(--surface); display: grid; gap: 2px; }
+.srs-grade button small { font-weight: 500; font-size: .75rem; color: var(--muted); font-family: var(--f-mono); }
+.srs-grade .g1 { color: #c0331f; border-color: #e7b3a9; } .srs-grade .g2 { color: #9a5b00; border-color: #e5cf9f; }
+.srs-grade .g3 { color: #157a3a; border-color: #a9d8b8; } .srs-grade .g4 { color: #1f56c3; border-color: #a9bfe9; }
+.srs-show { width: 100%; margin-top: 12px; padding: 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 1rem; }
+.speak { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; width: 2.2rem; height: 2.2rem; display: inline-grid; place-items: center; font-size: 1rem; line-height: 1; vertical-align: middle; cursor: pointer; padding: 0; }
+.speak:hover { border-color: var(--accent); }
+.res .speak { width: 1.9rem; height: 1.9rem; font-size: .85rem; margin-left: 6px; }
+.ans-row { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
+.toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 70; background: #1a1d21; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: .85rem; max-width: min(92vw, 520px); box-shadow: 0 6px 24px rgba(0,0,0,.2); }
 .lowpill { margin: 0 0 12px 10px; vertical-align: top; }
 .modes { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 0 0 12px; }
 .modes button { border: 0; background: transparent; padding: 6px 16px; font-size: .9rem; }
@@ -162,7 +177,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 .fc-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 0 8px; font-size: .85rem; color: var(--muted); }
 .fc-meta i { font-style: normal; font-family: var(--f-mono); }
 .card { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 240px; padding: 28px 20px; text-align: center;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 0 var(--line); }
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 0 var(--line); cursor: pointer; }
 .card.back { border-color: var(--accent); }
 .card .side { font-size: .72rem; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
 .card .front-t { font-size: 1.35rem; line-height: 1.5; overflow-wrap: anywhere; max-width: 100%; }
@@ -190,7 +205,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 <body>
 <div class="wrap">
   <h1>単語帳</h1>
-  <p class="lead">フラッシュカードで覚えて、テストで確認する単語帳です。パソコンではスペースキーでカードをめくり、→ で「覚えた」、← で「まだ」。</p>
+  <p class="lead">「暗記」は Anki と同じ仕組みで、忘れそうな頃にカードがまた出てきます。答えを見たら、思い出せた度合いで 4 つのボタンから選んでください(パソコンはスペースでめくり、1〜4 で選択)。🔊 で発音が聞けます。</p>
   <p class="syncline" id="syncline"><span id="syncmsg"><span class="dot"></span>記録はこの端末に保存しています</span></p>
   <div class="groups" id="groups"></div>
   <div class="tabs" id="tabs" role="tablist"></div>
@@ -203,6 +218,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   <div id="rbar"></div>
   <div id="list"></div>
   <div id="fc"></div>
+  <div id="srs"></div>
 </div>
 
 <script src="config.js"></script>
@@ -211,11 +227,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 (function () {
   var TESTS = window.TESTS;
   var KEY = "de-quiz-v1";
-  var state = { tab: 0, filter: "all", res: {}, retry: {}, mode: {}, fc: {}, hideLow: true };
+  var state = { tab: 0, filter: "all", res: {}, retry: {}, mode: {}, fc: {}, srs: {}, hideLow: true };
   function skip(it) { return state.hideLow && it.low; }
-  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.res) { state.res = saved.res; state.retry = saved.retry || {}; state.tab = saved.tab || 0; state.mode = saved.mode || {}; state.fc = saved.fc || {}; if (saved.hideLow === false) state.hideLow = false; } } catch (e) {}
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.res) { state.res = saved.res; state.retry = saved.retry || {}; state.tab = saved.tab || 0; state.mode = saved.mode || {}; state.fc = saved.fc || {}; state.srs = saved.srs || {}; if (saved.hideLow === false) state.hideLow = false; } } catch (e) {}
   function save() { saveLocal(); syncAfterSave(); }
-  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify({ res: state.res, tab: state.tab, retry: state.retry, mode: state.mode, fc: state.fc, hideLow: state.hideLow })); } catch (e) {} }
+  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify({ res: state.res, tab: state.tab, retry: state.retry, mode: state.mode, fc: state.fc, srs: state.srs, hideLow: state.hideLow })); } catch (e) {} }
   function retryCount(ti) {
     var p = TESTS[ti].id + "/";
     return Object.keys(state.retry).filter(function (k) { return k.indexOf(p) === 0; }).length;
@@ -411,7 +427,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       var correct = item.ans[0];
       body.append(h("div", { class: "res" },
         h("div", {}, h("span", { class: "v" }, r.status === "ok" ? "正解" : (r.given ? "不正解" : "答えを見た")),
-          h("span", { class: "corr" }, correct),
+          h("span", { class: "corr" }, correct), isVocab(ti) ? speakBtn(item.type === "choice" && /^___/.test(item.q) ? item.q.replace(/^___\s*/, correct + " ").replace(/[((].*$/, "") : correct, langOf(ti)) : null,
           r.status === "ng" && r.given ? h("div", { class: "yours" }, "あなたの答え: " + r.given) : null),
         trText(ti, si, ii, item) ? h("p", { class: "tr" }, h("b", {}, "和訳"), trText(ti, si, ii, item)) : null,
         h("p", {}, item.exp),
@@ -487,7 +503,9 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (state.tab >= TESTS.length) state.tab = 0;
     if (moved) save();
   })();
-  function inFc() { return isVocab(state.tab) && state.mode[TESTS[state.tab].id] !== "test"; }
+  function modeOf(ti) { var m = state.mode[TESTS[ti].id]; return m === "test" || m === "srs" ? m : "fc"; }
+  function inFc() { return isVocab(state.tab) && modeOf(state.tab) === "fc"; }
+  function inSrs() { return isVocab(state.tab) && modeOf(state.tab) === "srs"; }
   var fcs = { tab: -1, scope: -1, only: false, rev: false, order: [], pos: 0, flip: false, shuffled: false };
   function cleanQ(q) { return q.replace(/[((](冠詞\+単数, 複数形|原形, 完了形|冠詞もつけて[^))]*)[))]/g, "").trim(); }
   function cardOf(si, ii) {
@@ -496,11 +514,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (it.type === "choice" && it.q.indexOf("___") >= 0) {
       var m = it.q.match(/^___\s*(\S+)[((](.*)[))]$/);
       de = m ? it.ans[0] + " " + m[1] : it.q.replace("___", it.ans[0]);
-      return { front: m ? "___ " + m[1] : it.q, fde: true, back: de, sub: m ? m[2] : "", exp: it.exp, hint: "der / die / das ?" };
+      return { front: m ? "___ " + m[1] : it.q, fde: true, gender: true, say: de, sayFront: m ? m[1] : "", back: de, sub: m ? m[2] : "", exp: it.exp, hint: "der / die / das ?" };
     }
     de = it.ans[0]; ja = cleanQ(it.q);
-    if (fcs.rev) return { front: de, fde: true, back: ja, sub: "", exp: it.exp, hint: "意味は?" };
-    return { front: ja, fde: false, back: de, sub: "", exp: it.exp, hint: /複数形/.test(it.q) ? "複数形は?" : (/完了形/.test(it.q) ? "完了形は?" : "ドイツ語では?") };
+    if (fcs.rev) return { front: de, fde: true, say: de, sayFront: de, back: ja, sub: "", exp: it.exp, hint: "意味は?" };
+    return { front: ja, fde: false, say: de, back: de, sub: "", exp: it.exp, hint: /複数形/.test(it.q) ? "複数形は?" : (/完了形/.test(it.q) ? "完了形は?" : "ドイツ語では?") };
   }
   function buildDeck(keepPos) {
     var t = TESTS[state.tab], list = [];
@@ -523,13 +541,194 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     });
     return { y: y, n: n, total: total };
   }
+
+  // ---- 発音(端末の音声読み上げ) ----
+  var VOICES = [];
+  function loadVoices() { try { VOICES = window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { VOICES = []; } }
+  if (window.speechSynthesis) { loadVoices(); try { speechSynthesis.addEventListener("voiceschanged", loadVoices); } catch (e) { speechSynthesis.onvoiceschanged = loadVoices; } }
+  function langOf(ti) { var t = TESTS[ti]; return t.lang || (t.group === "英語" ? "en-US" : "de-DE"); }
+  function speechText(txt) { return String(txt).replace(/【[^】]*】/g, "").replace(/\s*[((][^))]*[))]/g, "").replace(/…|\.\.\.+|〜/g, " ").replace(/\s+/g, " ").trim(); }
+  var warnedVoice = {};
+  function toast(msg) { var old = document.querySelector(".toast"); if (old) old.remove(); var t = h("div", { class: "toast", role: "status" }, msg); document.body.append(t); setTimeout(function () { t.remove(); }, 6000); }
+  function speak(txt, lang) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { toast("この端末のブラウザは読み上げに対応していません"); return; }
+    var text = speechText(txt); if (!text) return;
+    if (!VOICES.length) loadVoices();
+    var base = lang.slice(0, 2).toLowerCase();
+    var cands = VOICES.filter(function (v) { return (v.lang || "").replace("_", "-").toLowerCase().indexOf(base) === 0; });
+    var v = cands.find(function (x) { return (x.lang || "").replace("_", "-").toLowerCase() === lang.toLowerCase() && /google|natural|online|premium|enhanced/i.test(x.name); })
+      || cands.find(function (x) { return (x.lang || "").replace("_", "-").toLowerCase() === lang.toLowerCase(); }) || cands[0];
+    if (VOICES.length && !v && !warnedVoice[base]) {
+      warnedVoice[base] = 1;
+      toast(base === "de" ? "ドイツ語の音声が入っていないため、別の声で読みます。Windows は「設定 → 時刻と言語 → 言語と地域」でドイツ語を追加すると改善します。" : "この言語の音声が端末に入っていません。");
+    }
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(text); u.lang = lang; if (v) u.voice = v; u.rate = 0.9;
+    speechSynthesis.speak(u);
+  }
+  function speakBtn(txt, lang) {
+    return h("button", { class: "speak", type: "button", title: "発音を聞く", "aria-label": "発音を聞く", onclick: function (e) { e.stopPropagation(); speak(txt, lang); } }, "🔊");
+  }
+  // ---- 暗記(間隔反復。Anki の SM-2 方式を簡略化) ----
+  var MIN = 60000, DAY = 86400000;
+  var STEPS = [1 * MIN, 10 * MIN], RELEARN = [10 * MIN];
+  var SRS_OPT_KEY = "tango-srs-opt-v1", SRS_DAY_KEY = "tango-srs-day-v1";
+  var srsOpt = { scope: "tab", newPerDay: 20, auto: true };
+  try { Object.assign(srsOpt, JSON.parse(localStorage.getItem(SRS_OPT_KEY) || "{}")); } catch (e) {}
+  function saveSrsOpt() { try { localStorage.setItem(SRS_OPT_KEY, JSON.stringify(srsOpt)); } catch (e) {} }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function startOfDay(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  var srsDay = { day: today(), newDone: 0, extra: 0 };
+  try { var sdv = JSON.parse(localStorage.getItem(SRS_DAY_KEY) || "null"); if (sdv && sdv.day === today()) srsDay = sdv; } catch (e) {}
+  function saveSrsDay() { if (srsDay.day !== today()) srsDay = { day: today(), newDone: 0, extra: 0 }; try { localStorage.setItem(SRS_DAY_KEY, JSON.stringify(srsDay)); } catch (e) {} }
+  if (!state.srs) state.srs = {};
+  function srsPool() {
+    var out = [], g = groupOf(TESTS[state.tab]);
+    TESTS.forEach(function (t, ti) {
+      if (srsOpt.scope === "tab" ? ti !== state.tab : groupOf(t) !== g) return;
+      t.sections.forEach(function (sec, si) { sec.items.forEach(function (it, ii) {
+        if (it.type === "choice" || skip(it)) return;
+        out.push({ ti: ti, si: si, ii: ii, k: key(ti, si, ii) });
+      }); });
+    });
+    return out;
+  }
+  function graduate(c, ivl, now) { c.s = "r"; c.i = ivl; c.p = 0; delete c.x; c.d = startOfDay(now) + ivl * DAY; }
+  function srsSched(old, g, now) {
+    var c = old ? Object.assign({}, old) : { s: "n", e: 2.5, i: 0, p: 0, l: 0, r: 0, f: now };
+    c.r = (c.r || 0) + 1;
+    if (c.s === "n" || c.s === "l") {
+      var steps = c.x ? RELEARN : STEPS;
+      if (g === 1) { c.s = "l"; c.p = 0; c.d = now + steps[0]; }
+      else if (g === 2) { c.s = "l"; c.d = now + (c.p === 0 && steps.length > 1 ? (steps[0] + steps[1]) / 2 : steps[Math.min(c.p, steps.length - 1)]); }
+      else if (g === 3) { c.p = (c.p || 0) + 1; if (c.p >= steps.length) graduate(c, c.x ? Math.max(1, c.i) : 1, now); else { c.s = "l"; c.d = now + steps[c.p]; } }
+      else graduate(c, c.x ? Math.max(2, c.i + 1) : 4, now);
+    } else {
+      if (g === 1) { c.l = (c.l || 0) + 1; c.e = Math.max(1.3, c.e - 0.2); c.i = Math.max(1, Math.round(c.i * 0.5)); c.s = "l"; c.x = 1; c.p = 0; c.d = now + RELEARN[0]; }
+      else {
+        var ivl;
+        if (g === 2) { ivl = c.i * 1.2; c.e = Math.max(1.3, c.e - 0.15); }
+        else if (g === 3) ivl = c.i * c.e;
+        else { ivl = c.i * c.e * 1.3; c.e = c.e + 0.15; }
+        ivl = Math.max(c.i + (g === 2 ? 0 : 1), Math.round(ivl), 1);
+        graduate(c, Math.min(ivl, 3650), now);
+      }
+    }
+    return c;
+  }
+  function fmtIvl(c, now) {
+    var ms = c.d - now;
+    if (c.s === "l") return ms < 60 * MIN ? Math.max(1, Math.round(ms / MIN)) + "分" : Math.round(ms / 3600000) + "時間";
+    var d = c.i; return d < 30 ? d + "日" : d < 365 ? (Math.round(d / 30 * 10) / 10) + "か月" : (Math.round(d / 365 * 10) / 10) + "年";
+  }
+  var srsS = { cur: null, flip: false, tab: -1, scope: "" };
+  function srsQueue() {
+    var now = Date.now(), eod = startOfDay(now) + DAY, pool = srsPool(), learn = [], rev = [], news = [], ahead = [];
+    pool.forEach(function (x) {
+      var c = state.srs[x.k];
+      if (!c) { news.push(x); return; }
+      x.c = c;
+      if (c.s === "l") { if (c.d <= now) learn.push(x); else if (c.d < eod) ahead.push(x); }
+      else if (c.s === "r" && c.d < eod) rev.push(x);
+    });
+    saveSrsDay();
+    var sod = startOfDay(now), newDone = 0;
+    Object.keys(state.srs).forEach(function (k) { if ((state.srs[k].f || 0) >= sod) newDone++; });
+    srsDay.newDone = newDone;
+    var newLeft = Math.max(0, srsOpt.newPerDay + (srsDay.extra || 0) - newDone);
+    learn.sort(function (a, b) { return a.c.d - b.c.d; }); rev.sort(function (a, b) { return a.c.d - b.c.d; }); ahead.sort(function (a, b) { return a.c.d - b.c.d; });
+    return { learn: learn, rev: rev, news: news.slice(0, newLeft), newsAll: news.length, ahead: ahead, now: now };
+  }
+  function srsPick(q) {
+    if (q.learn.length) return q.learn[0];
+    // 新規と復習を交互に混ぜる
+    if (q.rev.length && q.news.length) return (srsDay.newDone + q.rev.length) % 3 === 0 ? q.news[0] : q.rev[0];
+    if (q.rev.length) return q.rev[0];
+    if (q.news.length) return q.news[0];
+    if (q.ahead.length && q.ahead[0].c.d - q.now < 20 * MIN) return q.ahead[0];
+    return null;
+  }
+  function srsAnswer(g) {
+    var x = srsS.cur; if (!x || !srsS.flip) return;
+    var old = state.srs[x.k];
+    state.srs[x.k] = srsSched(old, g, Date.now());
+    srsS.cur = null; srsS.flip = false;
+    save(); renderSrs();
+  }
+  function renderSrs() {
+    var box = document.getElementById("srs");
+    box.textContent = "";
+    if (!inSrs()) return;
+    if (srsS.tab !== state.tab || srsS.scope !== srsOpt.scope) { srsS.tab = state.tab; srsS.scope = srsOpt.scope; srsS.cur = null; srsS.flip = false; }
+    var gname = groupOf(TESTS[state.tab]);
+    var scopeSel = h("select", { "aria-label": "範囲", onchange: function (e) { srsOpt.scope = e.target.value; saveSrsOpt(); renderSrs(); } },
+      h("option", { value: "tab" }, "この課だけ(" + TESTS[state.tab].title.split(" · ")[0] + ")"), h("option", { value: "group" }, gname + "ぜんぶ"));
+    scopeSel.value = srsOpt.scope;
+    var newSel = h("select", { "aria-label": "1日の新規カード", onchange: function (e) { srsOpt.newPerDay = +e.target.value; saveSrsOpt(); renderSrs(); } },
+      [5, 10, 20, 30, 50, 100].map(function (n) { return h("option", { value: String(n) }, "新規 " + n + "枚/日"); }));
+    newSel.value = String(srsOpt.newPerDay);
+    box.append(h("div", { class: "fc-opts" }, scopeSel, newSel,
+      h("button", { class: "pill", "aria-pressed": srsOpt.auto ? "true" : "false", onclick: function () { srsOpt.auto = !srsOpt.auto; saveSrsOpt(); renderSrs(); } }, "🔊 自動再生")));
+    var q = srsQueue();
+    if (!srsS.cur || (state.srs[srsS.cur.k] && srsS.cur.c !== state.srs[srsS.cur.k] && !srsS.flip)) srsS.cur = srsPick(q);
+    var cur = srsS.cur;
+    var learnN = q.learn.length + q.ahead.length;
+    var kind = cur ? (!state.srs[cur.k] ? "n" : state.srs[cur.k].s === "l" ? "l" : "r") : "";
+    box.append(h("div", { class: "srs-counts", "aria-label": "残り枚数" },
+      h("span", { class: "cn" + (kind === "n" ? " cur" : "") }, "新規 ", h("b", {}, String(q.news.length))),
+      h("span", { class: "cl" + (kind === "l" ? " cur" : "") }, "学習中 ", h("b", {}, String(learnN))),
+      h("span", { class: "cr" + (kind === "r" ? " cur" : "") }, "復習 ", h("b", {}, String(q.rev.length)))));
+    if (!cur) {
+      var nextT = null;
+      Object.keys(state.srs).forEach(function (k) { var c = state.srs[k]; if (c.d > Date.now() && (nextT === null || c.d < nextT)) nextT = c.d; });
+      var tomorrow = 0, eod2 = startOfDay(Date.now()) + 2 * DAY;
+      srsPool().forEach(function (x) { var c = state.srs[x.k]; if (c && c.d < eod2) tomorrow++; });
+      box.append(h("div", { class: "fc-done" },
+        h("p", {}, q.newsAll ? "今日の分はおわりです。おつかれさまでした。" : "この範囲のカードは全部学習済みです。"),
+        h("p", { class: "small" }, "明日までに復習するカード: " + tomorrow + "枚" + (q.ahead.length ? "(学習中のカードは数分後にまた出ます)" : "")),
+        h("div", { class: "row" },
+          q.newsAll ? h("button", { class: "btn", onclick: function () { srsDay.extra = (srsDay.extra || 0) + 10; saveSrsDay(); renderSrs(); } }, "新規をあと10枚") : null,
+          q.ahead.length ? h("button", { class: "pill", onclick: function () { srsS.cur = q.ahead[0]; renderSrs(); } }, "学習中のカードを先にやる") : null)));
+      return;
+    }
+    var t = TESTS[cur.ti], it = t.sections[cur.si].items[cur.ii], lang = langOf(cur.ti);
+    var front = cleanQ(it.q), back = it.ans[0];
+    box.append(h("div", { class: "fc-meta" }, h("span", {}, t.title.split(" · ")[0] + "  ·  " + t.sections[cur.si].title), h("span", {}, kind === "n" ? "新しいカード" : kind === "l" ? "学習中" : "復習")));
+    var card = h("div", { class: "card" + (srsS.flip ? " back" : ""), role: "group", onclick: function () { if (!srsS.flip) srsFlip(); } },
+      h("span", { class: "side" }, srsS.flip ? "答え" : "問題"),
+      h("span", { class: "front-t" }, front),
+      srsS.flip ? [h("span", { class: "ans-row" }, h("span", { class: "ans-t" }, back), speakBtn(back, lang)), it.exp ? h("span", { class: "exp-t" }, it.exp) : null]
+                : h("span", { class: "hint" }, /複数形/.test(it.q) ? "複数形は?" : /完了形/.test(it.q) ? "完了形は?" : "思い出してから、答えを見る"));
+    box.append(card);
+    if (!srsS.flip) box.append(h("button", { class: "srs-show", onclick: srsFlip }, "答えを見る(スペース)"));
+    else {
+      var now = Date.now(), old = state.srs[cur.k];
+      box.append(h("div", { class: "srs-grade" }, [[1, "もう一度"], [2, "難しい"], [3, "正解"], [4, "簡単"]].map(function (gg) {
+        return h("button", { class: "g" + gg[0], onclick: function () { srsAnswer(gg[0]); } }, gg[1], h("small", {}, fmtIvl(srsSched(old, gg[0], now), now)));
+      })));
+      box.append(h("p", { class: "small", style: "text-align:center;color:var(--muted);margin-top:8px" }, "キーボード: 1 もう一度 / 2 難しい / 3 正解 / 4 簡単"));
+    }
+  }
+  function srsFlip() {
+    if (!srsS.cur) return;
+    srsS.flip = true; renderSrs();
+    if (srsOpt.auto) { var t = TESTS[srsS.cur.ti]; speak(t.sections[srsS.cur.si].items[srsS.cur.ii].ans[0], langOf(srsS.cur.ti)); }
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!inSrs() || /INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) return;
+    if (!srsS.cur) return;
+    if ((e.key === " " || e.key === "Enter") && !srsS.flip) { e.preventDefault(); srsFlip(); }
+    else if (srsS.flip && /^[1-4]$/.test(e.key)) { e.preventDefault(); srsAnswer(+e.key); }
+    else if (srsS.flip && (e.key === "r" || e.key === "R")) { var t = TESTS[srsS.cur.ti]; speak(t.sections[srsS.cur.si].items[srsS.cur.ii].ans[0], langOf(srsS.cur.ti)); }
+  });
+  setInterval(function () { if (inSrs() && !srsS.cur) renderSrs(); }, 30000);
   function renderModes() {
     var box = document.getElementById("modes");
     box.textContent = "";
     if (!isVocab(state.tab)) return;
-    var id = TESTS[state.tab].id, cur = state.mode[id] === "test" ? "test" : "fc";
+    var id = TESTS[state.tab].id, cur = modeOf(state.tab);
     box.append(h("div", { class: "modes", role: "group", "aria-label": "表示の切り替え" },
-      [["test", "テスト"], ["fc", "フラッシュカード"]].map(function (m) {
+      [["srs", "暗記(復習)"], ["fc", "フラッシュカード"], ["test", "テスト"]].map(function (m) {
         return h("button", { "aria-pressed": cur === m[0] ? "true" : "false", onclick: function () { state.mode[id] = m[0]; save(); renderAll(); } }, m[1]);
       })));
     var nLow = 0;
@@ -577,10 +776,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       h("span", {}, h("i", {}, (fcs.pos + 1) + " / " + fcs.order.length), "  ·  ", t.sections[c[0]].title, "  ",
         v === 1 ? h("span", { class: "mk y" }, "覚えた") : (v === 0 ? h("span", { class: "mk n" }, "まだ") : null)),
       h("span", {}, "覚えた ", h("i", {}, st.y + " / " + st.total))));
-    var card = h("button", { class: "card" + (fcs.flip ? " back" : ""), "aria-live": "polite", onclick: function () { fcs.flip = !fcs.flip; renderFc(); } },
+    var lang = langOf(state.tab);
+    var card = h("div", { class: "card" + (fcs.flip ? " back" : ""), role: "button", tabindex: "0", "aria-live": "polite", onclick: function () { fcs.flip = !fcs.flip; renderFc(); if (fcs.flip && srsOpt.auto) speak(cd.say, lang); } },
       h("span", { class: "side" }, fcs.flip ? "答え" : "問題"),
-      h("span", { class: "front-t" + (cd.fde ? " de" : "") }, cd.front),
-      fcs.flip ? [h("span", { class: "ans-t" }, cd.back), cd.sub ? h("span", { class: "sub-t" }, cd.sub) : null, cd.exp ? h("span", { class: "exp-t" }, cd.exp) : null]
+      cd.fde ? h("span", { class: "ans-row" }, h("span", { class: "front-t de" }, cd.front), cd.sayFront ? speakBtn(cd.sayFront, lang) : null) : h("span", { class: "front-t" }, cd.front),
+      fcs.flip ? [cd.fde && !cd.gender ? h("span", { class: "ans-t" }, cd.back) : h("span", { class: "ans-row" }, h("span", { class: "ans-t" }, cd.back), speakBtn(cd.say, lang)), cd.sub ? h("span", { class: "sub-t" }, cd.sub) : null, cd.exp ? h("span", { class: "exp-t" }, cd.exp) : null]
                : h("span", { class: "hint" }, cd.hint + "(タップでめくる)"));
     box.append(card);
     if (fcs.flip) box.append(h("div", { class: "fc-acts" },
@@ -600,10 +800,10 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   function refresh() { renderTabs(); renderStrip(); renderRetryBar(); }
   function renderAll() {
     renderTabs(); renderModes();
-    var f = inFc();
+    var f = inFc() || inSrs();
     document.getElementById("strip").hidden = f; document.getElementById("rbar").hidden = f; document.getElementById("list").hidden = f;
     if (!f) { renderStrip(); renderRetryBar(); renderList(); } else { document.getElementById("list").textContent = ""; }
-    renderFc();
+    renderFc(); renderSrs();
   }
   document.addEventListener("click", function (e) {
     var t = e.target;
@@ -620,10 +820,10 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   try { var smv = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); if (smv && smv.dirty) sm = smv; } catch (e) {}
   function saveSm() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sm)); } catch (e) {} }
   var sy = { col: null, seen: false, busy: false, again: false, timer: null, knownAt: {}, last: {}, lastOk: 0, failed: false, pendingRender: false };
-  var FIELDS = ["res", "fc", "retry"];
+  var FIELDS = ["res", "fc", "retry", "srs"];
   function vocabIds() { return TESTS.map(function (t) { return t.id; }); }
   function slice(tid) {
-    var out = { res: {}, fc: {}, retry: {} }, pre = tid + "/";
+    var out = { res: {}, fc: {}, retry: {}, srs: {} }, pre = tid + "/";
     FIELDS.forEach(function (f) { Object.keys(state[f]).sort().forEach(function (k) { if (k.indexOf(pre) === 0) out[f][k.slice(pre.length).replace("/", "_")] = state[f][k]; }); });
     return out;
   }
@@ -664,7 +864,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     for (var i = 0; i < ids.length; i++) {
       var id = ids[i], s = slice(id), at = Date.now();
       try {
-        await sy.col.doc("t-" + id).set({ res: s.res, fc: s.fc, retry: s.retry, updatedAt: at });
+        await sy.col.doc("t-" + id).set({ res: s.res, fc: s.fc, retry: s.retry, srs: s.srs, updatedAt: at });
         sy.knownAt[id] = at; if (sm.dirty[id] && sm.dirty[id] <= at) delete sm.dirty[id];
         sy.lastOk = at; sy.failed = false;
       } catch (e) {
@@ -755,7 +955,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   function restCol() {
     return { doc: function (id) { return { set: async function (b) {
       await rest("POST", "vocab_progress?on_conflict=user_id,deck",
-        { user_id: auth.user.id, deck: id, data: { res: b.res, fc: b.fc, retry: b.retry }, updated_at: b.updatedAt },
+        { user_id: auth.user.id, deck: id, data: { res: b.res, fc: b.fc, retry: b.retry, srs: b.srs }, updated_at: b.updatedAt },
         { Prefer: "resolution=merge-duplicates,return=minimal" });
     } }; } };
   }
