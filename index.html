@@ -293,6 +293,16 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   .vbars { height: 10rem; }
 }
 @media (min-width: 960px) and (max-width: 1399px) { .term.hasex { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } .term.hasex .ex-t { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; border-left: 0; padding-left: 0; } .term.hasex .sp { grid-column: 3; } }
+
+.voice-dlg { width: min(100%, 34rem); }
+.voice-dlg label { gap: 6px; }
+.voice-dlg select { font: inherit; font-size: .9rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); min-width: 0; flex: 1 1 auto; max-width: 100%; }
+.voice-dlg .row { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
+.voice-dlg > .row { justify-content: flex-end; }
+.voice-dlg .row button { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); font-weight: 600; white-space: nowrap; }
+.voice-dlg input[type=range] { width: 100%; }
+.voice-dlg .small-note { font-size: .78rem; }
+.voice-link { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 2px 12px; font-size: .82rem; color: var(--muted); margin-top: 10px; }
 .modal { position: fixed; inset: 0; z-index: 60; background: rgba(15,20,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog { width: min(100%, 380px); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.25); display: grid; gap: 10px; }
 .dialog h2 { margin: 0; font-size: 1.15rem; }
@@ -369,6 +379,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   <p class="syncline" id="syncline"><span id="syncmsg"><span class="dot"></span>記録はこの端末に保存しています</span></p>
   <div class="groups" id="groups"></div>
   <div id="homeSide"></div>
+  <button class="voice-link" type="button" id="voiceBtn">🔊 発音の設定</button>
   </aside>
   <div id="home"></div>
   </section>
@@ -699,21 +710,65 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   function speechText(txt) { return String(txt).replace(/【[^】]*】/g, "").replace(/\s*[((][^))]*[))]/g, "").replace(/…|\.\.\.+|〜/g, " ").replace(/\s+/g, " ").trim(); }
   var warnedVoice = {};
   function toast(msg) { var old = document.querySelector(".toast"); if (old) old.remove(); var t = h("div", { class: "toast", role: "status" }, msg); document.body.append(t); setTimeout(function () { t.remove(); }, 6000); }
+  // 声の設定(言語ごとに選べる。端末に保存)
+  var VOICE_KEY = "tango-voice-v1", vset = { de: "", en: "", rate: 0.9 };
+  try { Object.assign(vset, JSON.parse(localStorage.getItem(VOICE_KEY) || "{}")); } catch (e) {}
+  function saveVset() { try { localStorage.setItem(VOICE_KEY, JSON.stringify(vset)); } catch (e) {} }
+  function vlang(v) { return (v.lang || "").replace("_", "-").toLowerCase(); }
+  function voicesFor(base) { return VOICES.filter(function (v) { return vlang(v).indexOf(base) === 0; }); }
+  function scoreVoice(v, lang) {
+    var sc = 0, n = v.name || "";
+    if (vlang(v) === lang.toLowerCase()) sc += 10;
+    if (/natural|online|neural|premium|enhanced/i.test(n)) sc += 8;
+    if (/google/i.test(n)) sc += 6;
+    if (/siri|anna|helena|samantha|katja|conrad|amala|jenny|aria|guy/i.test(n)) sc += 2;
+    if (v.localService === false) sc += 1;
+    return sc;
+  }
+  function pickVoice(lang) {
+    var base = lang.slice(0, 2).toLowerCase(), cands = voicesFor(base);
+    if (vset[base]) { var chosen = cands.find(function (v) { return v.name === vset[base]; }); if (chosen) return chosen; }
+    return cands.slice().sort(function (a, b) { return scoreVoice(b, lang) - scoreVoice(a, lang); })[0] || null;
+  }
   function speak(txt, lang) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { toast("この端末のブラウザは読み上げに対応していません"); return; }
     var text = speechText(txt); if (!text) return;
     if (!VOICES.length) loadVoices();
-    var base = lang.slice(0, 2).toLowerCase();
-    var cands = VOICES.filter(function (v) { return (v.lang || "").replace("_", "-").toLowerCase().indexOf(base) === 0; });
-    var v = cands.find(function (x) { return (x.lang || "").replace("_", "-").toLowerCase() === lang.toLowerCase() && /google|natural|online|premium|enhanced/i.test(x.name); })
-      || cands.find(function (x) { return (x.lang || "").replace("_", "-").toLowerCase() === lang.toLowerCase(); }) || cands[0];
-    if (VOICES.length && !v && !warnedVoice[base]) {
+    var base = lang.slice(0, 2).toLowerCase(), v = pickVoice(lang);
+    if (!v && !warnedVoice[base]) {
       warnedVoice[base] = 1;
-      toast(base === "de" ? "ドイツ語の音声が入っていないため、別の声で読みます。Windows は「設定 → 時刻と言語 → 言語と地域」でドイツ語を追加すると改善します。" : "この言語の音声が端末に入っていません。");
+      toast((base === "de" ? "ドイツ語" : "英語") + "の声がこのブラウザから見つからないため、別の声で読んでいます。「🔊 発音の設定」で確認できます。");
     }
     try { speechSynthesis.cancel(); } catch (e) {}
-    var u = new SpeechSynthesisUtterance(text); u.lang = lang; if (v) u.voice = v; u.rate = 0.9;
+    var u = new SpeechSynthesisUtterance(text); u.lang = v ? v.lang : lang; if (v) u.voice = v; u.rate = vset.rate || 0.9;
     speechSynthesis.speak(u);
+  }
+  function openVoice() {
+    closeModal(); loadVoices();
+    var box = h("div", { class: "dialog voice-dlg" });
+    function build() {
+      box.textContent = "";
+      box.append(h("h2", {}, "発音の設定"));
+      var all = VOICES.length;
+      box.append(h("p", {}, "このブラウザで使える声: " + all + "個" + (all ? "" : "(読み込み中か、ブラウザが声の一覧を隠しています)")));
+      [["de", "de-DE", "ドイツ語", "Guten Morgen! Wie geht es Ihnen heute?"], ["en", "en-US", "英語", "Good morning! How are you today?"]].forEach(function (L) {
+        var list = voicesFor(L[0]), cur = pickVoice(L[1]);
+        var sel = h("select", { onchange: function (e) { vset[L[0]] = e.target.value; saveVset(); build(); } },
+          h("option", { value: "" }, "おまかせ" + (cur && !vset[L[0]] ? "(" + cur.name + ")" : "")),
+          list.map(function (v) { return h("option", { value: v.name }, v.name + "  [" + v.lang + "]" + (v.localService === false ? " ☁" : "")); }));
+        sel.value = vset[L[0]] || "";
+        box.append(h("label", {}, L[2] + "の声", h("span", { class: "row" }, sel, h("button", { type: "button", class: "ghost", onclick: function () { speak(L[3], L[1]); } }, "▶ 試す"))));
+        if (!list.length) box.append(h("p", { class: "msg" }, L[2] + "の声がこのブラウザに見つかりません。"));
+      });
+      var rate = h("input", { type: "range", min: "0.6", max: "1.2", step: "0.05", value: String(vset.rate || 0.9), oninput: function (e) { vset.rate = +e.target.value; rv.textContent = vset.rate.toFixed(2) + "倍"; saveVset(); } });
+      var rv = h("span", {}, (vset.rate || 0.9).toFixed(2) + "倍");
+      box.append(h("label", {}, "読む速さ ", rv, rate));
+      box.append(h("p", { class: "small-note" }, "☁ はネット経由の高音質な声です。Windows では Brave より Microsoft Edge のほうが自然な声(Natural)を多く使えます。"));
+      box.append(h("div", { class: "row" }, h("button", { type: "button", class: "primary", onclick: closeModal }, "閉じる")));
+    }
+    build();
+    document.body.append(h("div", { class: "modal", onclick: function (e) { if (e.target === this) closeModal(); } }, box));
+    if (!VOICES.length) setTimeout(function () { loadVoices(); if (document.body.contains(box)) build(); }, 800);
   }
   function langName(ti) { return langOf(ti).indexOf("en") === 0 ? "英語" : "ドイツ語"; }
   function langShort(ti) { return langOf(ti).indexOf("en") === 0 ? "英" : "独"; }
@@ -830,7 +885,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       [5, 10, 20, 30, 50, 100].map(function (n) { return h("option", { value: String(n) }, "新規 " + n + "枚/日"); }));
     newSel.value = String(srsOpt.newPerDay);
     box.append(h("div", { class: "fc-opts" }, scopeSel, newSel,
-      h("button", { class: "pill", "aria-pressed": srsOpt.auto ? "true" : "false", onclick: function () { srsOpt.auto = !srsOpt.auto; saveSrsOpt(); renderSrs(); } }, "🔊 自動再生")));
+      h("button", { class: "pill", "aria-pressed": srsOpt.auto ? "true" : "false", onclick: function () { srsOpt.auto = !srsOpt.auto; saveSrsOpt(); renderSrs(); } }, "🔊 自動再生"),
+      h("button", { class: "pill", onclick: openVoice }, "声の設定")));
     var q = srsQueue();
     if (!srsS.cur || (state.srs[srsS.cur.k] && srsS.cur.c !== state.srs[srsS.cur.k] && !srsS.flip)) srsS.cur = srsPick(q);
     var cur = srsS.cur;
@@ -1397,6 +1453,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
+  document.getElementById("voiceBtn").addEventListener("click", openVoice);
   fromHash();
   if (state.view !== "home") { try { var tid = TESTS[state.tab].id; history.replaceState({ v: "home" }, "", location.pathname + location.search); if (state.view === "study") history.pushState({ v: "deck" }, "", "#d-" + tid); history.pushState({ v: state.view }, "", hashFor()); } catch (e) {} }
   renderAll();
