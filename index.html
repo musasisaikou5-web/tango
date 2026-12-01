@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>単語帳</title>
+<meta name="theme-color" content="#1f56c3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="単語帳">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* Layout: 1 column worksheet. Header, test tabs, progress strip, then sections of ruled question rows; result panel opens under the row. */
+:root {
+  --bg: #ffffff;
+  --surface: #f5f7fa;
+  --fg: #1a1d21;
+  --muted: #4f5761;
+  --line: #c9d0d8;
+  --accent: #1f56c3;
+  --accent-ink: #ffffff;
+  --ok: #157a3a;
+  --ok-bg: #e3f4e8;
+  --ng: #c0331f;
+  --ng-bg: #fde9e5;
+  --f-ui: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  --f-de: Georgia, "Times New Roman", serif;
+  --f-mono: ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--f-ui); font-size: 16px; line-height: 1.7;
+  padding-block: max(20px, env(safe-area-inset-top, 0px)) 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 1.7rem; line-height: 1.3; margin: 0 0 4px; font-weight: 700; text-wrap: balance; }
+.lead { margin: 0 0 22px; color: var(--muted); font-size: .92rem; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin-bottom: 14px; }
+.tabs .tab { padding: 6px 8px; } .tabs .tab b { font-size: .8rem; line-height: 1.35; } .tabs .tab span { font-size: .68rem; }
+.pics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pics img { display: block; width: min(100%, 380px); height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: zoom-in; }
+.passages { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.passage { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+.passage b { font-family: var(--f-ui); font-size: .9rem; color: var(--accent); }
+.passage p { margin: 4px 0 0; font-family: var(--f-de); font-size: 1rem; line-height: 1.7; }
+.passage .ln { display: block; }
+.pre { grid-column: 1 / -1; display: grid; gap: 4px; margin-bottom: 10px; padding: 8px 12px; background: var(--surface); border-left: 3px solid var(--line); border-radius: 0 4px 4px 0; }
+.post { display: grid; gap: 4px; margin-top: 10px; padding: 8px 12px; background: var(--surface); border-left: 3px solid var(--line); border-radius: 0 4px 4px 0; }
+.pl { font-family: var(--f-de); font-size: 1.02rem; line-height: 1.7; color: var(--muted); overflow-wrap: anywhere; }
+.pl .tag { font-family: var(--f-ui); font-size: .7rem; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 5px; margin-right: 8px; }
+.pl .exa { font-weight: 600; color: var(--ok); }
+.pl img { display: block; width: min(100%, 300px); height: auto; margin: 6px 0 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: zoom-in; }
+.zoom { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); cursor: zoom-out; }
+.zoom img { max-width: 100%; max-height: 100%; width: 900px; height: auto; object-fit: contain; background: #fff; border-radius: 6px; }
+.zoom span { position: absolute; top: max(12px, env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); color: #fff; font-size: .85rem; }
+.tab { text-align: left; padding: 10px 12px; border: 1px solid var(--line); background: transparent; border-radius: 6px; min-width: 0; }
+.tab b { display: block; font-weight: 700; font-size: .95rem; }
+.tab span { font-family: var(--f-mono); font-size: .78rem; color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tab[aria-selected="true"] span { color: var(--accent-ink); opacity: .85; }
+
+.strip { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 12px 0; border-block: 1px solid var(--line); margin-bottom: 8px; }
+.stats { display: flex; gap: 14px; font-size: .9rem; flex-wrap: wrap; }
+.stats i { font-style: normal; font-family: var(--f-mono); font-weight: 500; }
+.stats .s-ok i { color: var(--ok); } .stats .s-ng i { color: var(--ng); }
+.bar { flex-basis: 100%; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; display: flex; }
+.bar div { height: 100%; } .bar .b-ok { background: var(--ok); } .bar .b-ng { background: var(--ng); }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { padding: 3px 12px; border: 1px solid var(--line); background: transparent; border-radius: 999px; font-size: .85rem; }
+.pill[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.retry { padding: 3px 14px; border: 1px solid var(--ng); background: var(--ng-bg); color: var(--ng); border-radius: 999px; font-size: .85rem; font-weight: 700; }
+.retrybar { margin: 14px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface); font-size: .9rem; }
+.reset { margin-left: auto; color: var(--muted); border: 0; background: none; font-size: .85rem; text-decoration: underline; padding: 3px 4px; }
+.reset.arm { color: var(--ng); font-weight: 700; }
+
+.sec { margin-top: 30px; }
+.sec h2 { font-family: var(--f-de); font-weight: 600; font-size: 1.2rem; margin: 0; text-wrap: balance; }
+.sec .note { margin: 2px 0 6px; color: var(--muted); font-size: .85rem; }
+ol.items { list-style: none; margin: 0; padding: 0; }
+.item { padding: 14px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 0 8px; }
+.item:last-child { border-bottom: 1px solid var(--line); }
+.no { font-family: var(--f-mono); font-size: .8rem; color: var(--muted); padding-top: 5px; }
+.item.ok .no { color: var(--ok); } .item.ng .no { color: var(--ng); }
+.q { font-family: var(--f-de); font-size: 1.14rem; line-height: 1.75; min-width: 0; overflow-wrap: anywhere; }
+.q .jp { font-family: var(--f-ui); font-size: .95rem; color: var(--muted); }
+input.ans { font: inherit; font-family: var(--f-de); font-size: 1.05rem; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-bottom: 2px solid var(--accent); border-radius: 4px 4px 0 0; padding: 1px 8px; margin: 0 2px; max-width: 100%; }
+input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10px; }
+.pfx { font-weight: 600; }
+.gap { color: var(--muted); }
+.fill { font-weight: 600; padding: 0 5px; border-radius: 3px; }
+.fill.ok { background: var(--ok-bg); color: var(--ok); }
+.fill.ng { background: var(--ng-bg); color: var(--ng); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip { font-family: var(--f-de); font-size: 1.02rem; padding: 4px 16px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; }
+.chip:hover { border-color: var(--accent); }
+.chips.col { flex-direction: column; align-items: stretch; gap: 6px; }
+.chips.col .chip { text-align: left; padding: 6px 12px; line-height: 1.45; }
+.chip[disabled] { cursor: default; }
+.chip.picked.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.chip.picked.ng { background: var(--ng-bg); border-color: var(--ng); color: var(--ng); }
+.chip.right { border-color: var(--ok); }
+.acts { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.btn { padding: 4px 16px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-size: .9rem; font-weight: 500; }
+.link { border: 0; background: none; color: var(--muted); font-size: .85rem; text-decoration: underline; padding: 4px; }
+.res { margin-top: 10px; padding: 10px 14px; border-radius: 6px; font-size: .92rem; }
+.item.ok .res { background: var(--ok-bg); } .item.ng .res { background: var(--ng-bg); }
+.res .v { font-weight: 700; } .item.ok .v { color: var(--ok); } .item.ng .v { color: var(--ng); }
+.res .corr { font-family: var(--f-de); font-size: 1.05rem; font-weight: 600; margin-left: 8px; }
+.res p { margin: 4px 0 0; }
+.res p.tr { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--line); }
+.res p.tr b { font-size: .72rem; color: var(--muted); margin-right: 6px; letter-spacing: .05em; }
+.res .yours { color: var(--muted); font-size: .85rem; }
+.empty { margin-top: 28px; color: var(--muted); }
+.bank { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 0 12px; padding: 10px 12px; background: var(--surface); border: 1px dashed var(--accent); border-radius: 6px; }
+.bank + .bank { margin-top: -4px; }
+.who { font-size: .75rem; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
+.bank .lbl { font-size: .78rem; font-weight: 700; color: var(--accent); letter-spacing: .06em; margin-right: 4px; }
+.bank .w { font-family: var(--f-de); font-size: 1.05rem; font-weight: 600; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .item { grid-template-columns: 2.6rem minmax(0, 1fr); }
+  .tabs .tab b { font-size: .78rem; }
+  h1 { font-size: 1.45rem; }
+}
+@media (prefers-reduced-motion: no-preference) { .bar div { transition: width .25s; } }
+.syncline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: -12px 0 18px; font-size: .85rem; color: var(--muted); }
+.syncline .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); display: inline-block; margin-right: 6px; vertical-align: middle; }
+.syncline.on .dot { background: var(--ok); } .syncline.warn .dot { background: var(--ng); }
+.syncline button { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px; padding: 2px 12px; font-size: .82rem; }
+
+.groups { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.groups:empty { display: none; }
+.groups button { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 16px; font-size: .9rem; }
+.groups button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.modal { position: fixed; inset: 0; z-index: 60; background: rgba(15,20,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.dialog { width: min(100%, 380px); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.25); display: grid; gap: 10px; }
+.dialog h2 { margin: 0; font-size: 1.15rem; }
+.dialog p { margin: 0; font-size: .85rem; color: var(--muted); }
+.dialog label { display: grid; gap: 4px; font-size: .85rem; }
+.dialog input { font: inherit; font-size: 1rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); }
+.dialog .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.dialog .row button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--accent); font-weight: 600; }
+.dialog .primary { background: var(--accent); color: var(--accent-ink); }
+.dialog .ghost { background: transparent; color: var(--accent); }
+.dialog .msg { min-height: 1.2em; font-size: .85rem; color: var(--ng); }
+.dialog .msg.ok { color: var(--ok); }
+.lowpill { margin: 0 0 12px 10px; vertical-align: top; }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 0 0 12px; }
+.modes button { border: 0; background: transparent; padding: 6px 16px; font-size: .9rem; }
+.modes button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.fc-opts { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 12px 0; border-block: 1px solid var(--line); }
+.fc-opts select { font: inherit; font-size: .88rem; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; max-width: 100%; }
+.fc-meta { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 0 8px; font-size: .85rem; color: var(--muted); }
+.fc-meta i { font-style: normal; font-family: var(--f-mono); }
+.card { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 240px; padding: 28px 20px; text-align: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 0 var(--line); }
+.card.back { border-color: var(--accent); }
+.card .side { font-size: .72rem; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+.card .front-t { font-size: 1.35rem; line-height: 1.5; overflow-wrap: anywhere; max-width: 100%; }
+.card .front-t.de, .card .ans-t { font-family: var(--f-de); }
+.card .ans-t { font-size: 1.5rem; font-weight: 600; color: var(--accent); line-height: 1.45; overflow-wrap: anywhere; max-width: 100%; }
+.card .sub-t { font-size: .95rem; color: var(--muted); }
+.card .exp-t { font-size: .88rem; color: var(--muted); max-width: 34rem; text-align: left; }
+.card .hint { font-size: .8rem; color: var(--muted); }
+.fc-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.fc-acts button { padding: 12px; border-radius: 8px; font-size: 1rem; font-weight: 700; }
+.b-no { border: 1px solid var(--ng); background: var(--ng-bg); color: var(--ng); }
+.b-yes { border: 1px solid var(--ok); background: var(--ok-bg); color: var(--ok); }
+.fc-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.fc-nav button { border: 1px solid var(--line); background: transparent; border-radius: 6px; padding: 4px 14px; font-size: .88rem; }
+.fc-done { padding: 26px 18px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-top: 14px; }
+.fc-done p { margin: 0 0 12px; }
+.fc-done .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.mk { font-family: var(--f-mono); font-size: .78rem; padding: 0 6px; border-radius: 3px; }
+.mk.y { background: var(--ok-bg); color: var(--ok); } .mk.n { background: var(--ng-bg); color: var(--ng); }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s; } }
+
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <h1>単語帳</h1>
+  <p class="lead">フラッシュカードで覚えて、テストで確認する単語帳です。パソコンではスペースキーでカードをめくり、→ で「覚えた」、← で「まだ」。</p>
+  <p class="syncline" id="syncline"><span id="syncmsg"><span class="dot"></span>記録はこの端末に保存しています</span></p>
+  <div class="groups" id="groups"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="modes"></div>
+  <div class="strip" id="strip">
+    <div class="stats" id="stats"></div>
+    <div class="tools" id="tools"></div>
+    <div class="bar" id="bar"></div>
+  </div>
+  <div id="rbar"></div>
+  <div id="list"></div>
+  <div id="fc"></div>
+</div>
+
+<script src="config.js"></script>
+<script src="data/de.js"></script>
+<script>
+(function () {
+  var TESTS = window.TESTS;
+  var KEY = "de-quiz-v1";
+  var state = { tab: 0, filter: "all", res: {}, retry: {}, mode: {}, fc: {}, hideLow: true };
+  function skip(it) { return state.hideLow && it.low; }
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.res) { state.res = saved.res; state.retry = saved.retry || {}; state.tab = saved.tab || 0; state.mode = saved.mode || {}; state.fc = saved.fc || {}; if (saved.hideLow === false) state.hideLow = false; } } catch (e) {}
+  function save() { saveLocal(); syncAfterSave(); }
+  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify({ res: state.res, tab: state.tab, retry: state.retry, mode: state.mode, fc: state.fc, hideLow: state.hideLow })); } catch (e) {} }
+  function retryCount(ti) {
+    var p = TESTS[ti].id + "/";
+    return Object.keys(state.retry).filter(function (k) { return k.indexOf(p) === 0; }).length;
+  }
+  function startRetry(ti) {
+    var p = TESTS[ti].id + "/";
+    Object.keys(state.retry).forEach(function (k) { if (k.indexOf(p) === 0) delete state.retry[k]; });
+    TESTS[ti].sections.forEach(function (s, si) {
+      s.items.forEach(function (it, ii) {
+        var k = key(ti, si, ii), r = state.res[k];
+        if (r && r.status === "ng") { delete state.res[k]; state.retry[k] = true; }
+      });
+    });
+    state.filter = "retry";
+    save(); renderAll();
+  }
+
+  function h(tag, attrs) {
+    var e = document.createElement(tag);
+    var a = attrs || {};
+    Object.keys(a).forEach(function (k) {
+      var v = a[k];
+      if (k === "class") e.className = v;
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+      else if (v === true) e.setAttribute(k, "");
+      else if (v !== false && v != null) e.setAttribute(k, v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var kids = [].concat(arguments[i]);
+      kids.forEach(function (c) { if (c == null || c === false) return; e.append(c.nodeType ? c : document.createTextNode(c)); });
+    }
+    return e;
+  }
+
+  function norm(s) {
+    return String(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+      .replace(/[„“”"‚‘'!?.,;:]/g, "").replace(/\s+/g, " ").trim();
+  }
+  var BLANK = /(?:\b([A-Za-zÄÖÜäöü])\s?)?(?:_\s?){3,}/;
+  function key(ti, si, ii) { return TESTS[ti].id + "/" + si + "/" + ii; }
+  function isShort(item) { return item.ans.reduce(function (m, a) { return Math.max(m, a.length); }, 0) <= 14; }
+
+  function judge(item, typed, prefix) {
+    if (item.set) {
+      var want = item.set.map(norm).sort();
+      function same(parts) {
+        var got = parts.map(norm).filter(Boolean).sort();
+        return got.length === want.length && got.every(function (g, i) { return g === want[i]; });
+      }
+      var t = typed.trim();
+      return same(t.split(/[,;、，\/]| und /i)) ||
+        same(t.split(/\s+(?=(?:der|die|das)\s)/i)) ||
+        same(t.split(/\s+/));
+    }
+    var cands = [norm(typed), norm(prefix + typed)];
+    return item.ans.some(function (a) { return cands.indexOf(norm(a)) >= 0; });
+  }
+
+  function counts(ti) {
+    var ok = 0, ng = 0, total = 0;
+    TESTS[ti].sections.forEach(function (s, si) {
+      s.items.forEach(function (it, ii) {
+        if (skip(it)) return;
+        total++;
+        var r = state.res[key(ti, si, ii)];
+        if (r) { if (r.status === "ok") ok++; else ng++; }
+      });
+    });
+    return { ok: ok, ng: ng, total: total, todo: total - ok - ng };
+  }
+
+  function groupOf(t) { return t.group || "単語"; }
+  function renderTabs() {
+    var box = document.getElementById("tabs");
+    box.textContent = "";
+    var cur = groupOf(TESTS[state.tab]), gs = [];
+    TESTS.forEach(function (t) { if (gs.indexOf(groupOf(t)) < 0) gs.push(groupOf(t)); });
+    var gb = document.getElementById("groups"); gb.textContent = "";
+    if (gs.length > 1) gs.forEach(function (g) {
+      gb.append(h("button", { "aria-pressed": g === cur ? "true" : "false", onclick: function () {
+        if (g === cur) return;
+        var last = (state.lastTab || {})[g], ti = (last != null && TESTS[last] && groupOf(TESTS[last]) === g) ? last : TESTS.findIndex(function (t) { return groupOf(t) === g; });
+        state.lastTab = state.lastTab || {}; state.lastTab[cur] = state.tab;
+        state.tab = ti; save(); renderAll(); } }, g));
+    });
+    TESTS.forEach(function (t, ti) {
+      if (groupOf(t) !== cur) return;
+      var c = counts(ti);
+      box.append(h("button", { class: "tab", role: "tab", "aria-selected": ti === state.tab ? "true" : "false", onclick: function () { state.tab = ti; save(); renderAll(); } },
+        h("b", {}, t.title), h("span", {}, c.ok + " / " + c.total + " 正解")));
+    });
+  }
+
+  var armed = false;
+  function renderStrip() {
+    var c = counts(state.tab);
+    var st = document.getElementById("stats");
+    st.textContent = "";
+    st.append(h("span", { class: "s-ok" }, "正解 ", h("i", {}, String(c.ok))),
+      h("span", { class: "s-ng" }, "不正解 ", h("i", {}, String(c.ng))),
+      h("span", {}, "未回答 ", h("i", {}, String(c.todo))));
+    var bar = document.getElementById("bar");
+    bar.textContent = "";
+    bar.append(h("div", { class: "b-ok", style: "width:" + (c.ok / c.total * 100) + "%" }), h("div", { class: "b-ng", style: "width:" + (c.ng / c.total * 100) + "%" }));
+    var tools = document.getElementById("tools");
+    tools.textContent = "";
+    var pills = [["all", "全問"], ["todo", "未回答"], ["wrong", "間違いだけ"]];
+    if (retryCount(state.tab)) pills.push(["retry", "解き直し中"]);
+    pills.forEach(function (f) {
+      tools.append(h("button", { class: "pill", "aria-pressed": state.filter === f[0] ? "true" : "false", onclick: function () { state.filter = f[0]; renderAll(); } }, f[1]));
+    });
+    if (c.ng) tools.append(h("button", { class: "retry", onclick: function () { startRetry(state.tab); } }, "間違い " + c.ng + "問を解き直す"));
+    tools.append(h("button", { class: "reset" + (armed ? " arm" : ""), onclick: function () {
+      if (!armed) { armed = true; renderStrip(); return; }
+      armed = false;
+      TESTS[state.tab].sections.forEach(function (s, si) { s.items.forEach(function (it, ii) { var k = key(state.tab, si, ii); delete state.res[k]; delete state.retry[k]; }); });
+      if (state.filter === "retry") state.filter = "all";
+      save(); renderAll();
+    } }, armed ? "もう一度押すとこのテストをリセット" : "このテストをリセット"));
+  }
+
+  function visible(r, k) {
+    if (state.filter === "all") return true;
+    if (state.filter === "todo") return !r;
+    if (state.filter === "retry") return !!state.retry[k];
+    return !!r && r.status === "ng";
+  }
+
+  function trText(ti, si, ii, item) {
+    if (item.tr) return item.tr;
+    var t = (window.TR || {})[TESTS[ti].id];
+    return t && t[si] && t[si][ii] ? t[si][ii] : "";
+  }
+  function renderItem(ti, si, ii) {
+    var item = TESTS[ti].sections[si].items[ii];
+    var k = key(ti, si, ii);
+    var r = state.res[k];
+    var row = h("li", { class: "item" + (r ? " " + r.status : "") });
+    function redo() { row.replaceWith(renderItem(ti, si, ii)); refresh(); }
+    function record(status, given) { state.res[k] = { status: status, given: given }; save(); redo(); }
+
+    var m = BLANK.exec(item.q);
+    var before = m ? item.q.slice(0, m.index) : item.q;
+    var after = m ? item.q.slice(m.index + m[0].length) : "";
+    var prefix = m && m[1] ? m[1] : "";
+    var typedItem = item.type === "text" || item.type === "set";
+    var inlineOk = item.type === "text" && m && isShort(item);
+
+    var input = null;
+    function submit() {
+      var typed = input ? input.value : "";
+      if (!typed.trim()) { input && input.focus(); return; }
+      record(judge(item, typed, prefix) ? "ok" : "ng", prefix + typed);
+    }
+
+    var gapNode;
+    if (r) {
+      gapNode = h("span", { class: "fill " + r.status }, r.given || "＿＿");
+    } else if (item.type === "choice") {
+      gapNode = h("span", { class: "gap" }, "［＿＿］");
+    } else if (inlineOk) {
+      input = h("input", { class: "ans", id: "in-" + k.replace(/\W/g, "_"), type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false",
+        size: Math.max(8, item.ans[0].length + 2), "aria-label": "答え", onkeydown: function (e) { if (e.key === "Enter") submit(); } });
+      gapNode = h("span", {}, prefix ? h("span", { class: "pfx" }, prefix) : null, input);
+    } else {
+      gapNode = h("span", { class: "gap" }, "［＿＿］");
+    }
+
+    var q = h("div", { class: "q" }, m ? [before, gapNode, after] : item.q);
+    var body = h("div", {}, item.who ? h("div", { class: "who" }, item.who) : null, q);
+
+    if (item.imgs) body.append(h("div", { class: "pics" }, item.imgs.map(function (src) { return h("img", { src: src, alt: "問題の絵" }); })));
+    if (typedItem && !inlineOk && !r) {
+      input = h("input", { class: "ans block", id: "in-" + k.replace(/\W/g, "_"), type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false",
+        "aria-label": "答え", onkeydown: function (e) { if (e.key === "Enter") submit(); } });
+      body.append(input);
+    }
+    if (item.type === "choice") {
+      var chips = h("div", { class: "chips" + (item.choices.some(function (c) { return c.length > 24; }) ? " col" : "") });
+      item.choices.forEach(function (c) {
+        var isRight = item.ans.indexOf(c) >= 0;
+        var cls = "chip" + (r && r.given === c ? " picked " + r.status : "") + (r && isRight ? " right" : "");
+        chips.append(h("button", { class: cls, disabled: !!r, onclick: function () { record(item.ans.indexOf(c) >= 0 ? "ok" : "ng", c); } }, c));
+      });
+      body.append(chips);
+    }
+    if (!r && typedItem) {
+      body.append(h("div", { class: "acts" },
+        h("button", { class: "btn", onclick: submit }, "答え合わせ"),
+        h("button", { class: "link", onclick: function () { record("ng", ""); } }, "答えを見る")));
+    }
+    if (r) {
+      var correct = item.ans[0];
+      body.append(h("div", { class: "res" },
+        h("div", {}, h("span", { class: "v" }, r.status === "ok" ? "正解" : (r.given ? "不正解" : "答えを見た")),
+          h("span", { class: "corr" }, correct),
+          r.status === "ng" && r.given ? h("div", { class: "yours" }, "あなたの答え: " + r.given) : null),
+        trText(ti, si, ii, item) ? h("p", { class: "tr" }, h("b", {}, "和訳"), trText(ti, si, ii, item)) : null,
+        h("p", {}, item.exp),
+        h("div", { class: "acts" },
+          h("button", { class: "link", onclick: function () { delete state.res[k]; save(); redo(); } }, "やり直す"),
+          (typedItem && r.status === "ng" && r.given) ? h("button", { class: "link", onclick: function () { record("ok", r.given); } }, "自分の答えも正しい(別の言い方)") : null)));
+    }
+    if (item.pre) row.append(h("div", { class: "pre" }, item.pre.map(preLine)));
+    row.append(h("div", { class: "no" }, item.no || ((si + 1) + "-" + (ii + 1))), body);
+    return row;
+  }
+
+  function preLine(p) {
+    if (p.line != null) return h("div", { class: "pl" }, p.line);
+    var t = p.ex, a = p.a, content;
+    if (a == null || a === "") content = [t];
+    else if (t.indexOf("___") >= 0) { var parts = t.split("___"); content = [parts[0], h("span", { class: "exa" }, a), parts.slice(1).join("___")]; }
+    else content = [t, "  →  ", h("span", { class: "exa" }, a)];
+    return h("div", { class: "pl" }, h("span", { class: "tag" }, "例"), content, p.img ? h("img", { src: p.img, alt: "例の絵" }) : null);
+  }
+  function bankBox(label, words) {
+    return h("div", { class: "bank" }, h("span", { class: "lbl" }, label), words.map(function (w) { return h("span", { class: "w" }, w); }));
+  }
+  function renderList() {
+    var box = document.getElementById("list");
+    box.textContent = "";
+    var shown = 0;
+    TESTS[state.tab].sections.forEach(function (s, si) {
+      var rows = [];
+      s.items.forEach(function (it, ii) {
+        var k = key(state.tab, si, ii);
+        if (!skip(it) && visible(state.res[k], k)) rows.push(renderItem(state.tab, si, ii));
+      });
+      if (!rows.length) return;
+      shown += rows.length;
+      box.append(h("section", { class: "sec" }, h("h2", {}, s.title), s.note ? h("p", { class: "note" }, s.note) : null,
+        s.passages ? h("div", { class: "passages" }, s.passages.map(function (p) { return h("div", { class: "passage" }, h("b", {}, p.title), h("p", {}, p.text)); })) : null,
+        s.bank ? bankBox(s.bankLabel || "語群", s.bank) : null,
+        s.banks ? s.banks.map(function (g) { return bankBox(g.label, g.words); }) : null,
+        h("ol", { class: "items" }, rows),
+        (s.post && state.filter === "all") ? h("div", { class: "post" }, s.post.map(preLine)) : null));
+    });
+    if (!shown) {
+      box.append(h("p", { class: "empty" }, state.filter === "wrong" ? "間違えた問題はまだありません。" : (state.filter === "retry" ? "解き直しの対象はありません。" : "未回答の問題はありません。")));
+    }
+  }
+
+  function renderRetryBar() {
+    var box = document.getElementById("rbar");
+    box.textContent = "";
+    if (state.filter !== "retry") return;
+    var p = TESTS[state.tab].id + "/", total = 0, okN = 0, ngN = 0;
+    Object.keys(state.retry).forEach(function (k) {
+      if (k.indexOf(p) !== 0) return;
+      total++;
+      var r = state.res[k];
+      if (r && r.status === "ok") okN++; else if (r) ngN++;
+    });
+    var left = total - okN - ngN;
+    box.append(h("p", { class: "retrybar" }, "解き直し " + total + "問: 正解 " + okN + " / 不正解 " + ngN + " / 未回答 " + left +
+      (left === 0 && ngN === 0 ? "。全問正解です。" : (left === 0 ? "。不正解の問題は、上のボタンでもう一度解き直せます。" : ""))));
+  }
+
+  function isVocab(ti) { return !!TESTS[ti]; }
+  (function migrate() {
+    var moved = false;
+    TESTS.forEach(function (t, ti) { t.sections.forEach(function (sec, si) { sec.items.forEach(function (it, ii) {
+      if (!it.old) return;
+      var nk = key(ti, si, ii);
+      if (state.res[it.old] && !state.res[nk]) { state.res[nk] = state.res[it.old]; moved = true; }
+      if (state.fc[it.old] != null && state.fc[nk] == null) { state.fc[nk] = state.fc[it.old]; moved = true; }
+    }); }); });
+    if (state.tab >= TESTS.length) state.tab = 0;
+    if (moved) save();
+  })();
+  function inFc() { return isVocab(state.tab) && state.mode[TESTS[state.tab].id] !== "test"; }
+  var fcs = { tab: -1, scope: -1, only: false, rev: false, order: [], pos: 0, flip: false, shuffled: false };
+  function cleanQ(q) { return q.replace(/[((](冠詞\+単数, 複数形|原形, 完了形|冠詞もつけて[^))]*)[))]/g, "").trim(); }
+  function cardOf(si, ii) {
+    var it = TESTS[state.tab].sections[si].items[ii];
+    var de, ja;
+    if (it.type === "choice" && it.q.indexOf("___") >= 0) {
+      var m = it.q.match(/^___\s*(\S+)[((](.*)[))]$/);
+      de = m ? it.ans[0] + " " + m[1] : it.q.replace("___", it.ans[0]);
+      return { front: m ? "___ " + m[1] : it.q, fde: true, back: de, sub: m ? m[2] : "", exp: it.exp, hint: "der / die / das ?" };
+    }
+    de = it.ans[0]; ja = cleanQ(it.q);
+    if (fcs.rev) return { front: de, fde: true, back: ja, sub: "", exp: it.exp, hint: "意味は?" };
+    return { front: ja, fde: false, back: de, sub: "", exp: it.exp, hint: /複数形/.test(it.q) ? "複数形は?" : (/完了形/.test(it.q) ? "完了形は?" : "ドイツ語では?") };
+  }
+  function buildDeck(keepPos) {
+    var t = TESTS[state.tab], list = [];
+    t.sections.forEach(function (s, si) {
+      if (fcs.scope >= 0 && fcs.scope !== si) return;
+      s.items.forEach(function (it, ii) {
+        if (skip(it)) return;
+        if (fcs.only && state.fc[key(state.tab, si, ii)] === 1) return;
+        list.push([si, ii]);
+      });
+    });
+    if (fcs.shuffled) for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = list[i]; list[i] = list[j]; list[j] = x; }
+    fcs.order = list; if (!keepPos) fcs.pos = 0; fcs.flip = false;
+  }
+  function fcStats() {
+    var t = TESTS[state.tab], y = 0, n = 0, total = 0;
+    t.sections.forEach(function (s, si) {
+      if (fcs.scope >= 0 && fcs.scope !== si) return;
+      s.items.forEach(function (it, ii) { if (skip(it)) return; total++; var v = state.fc[key(state.tab, si, ii)]; if (v === 1) y++; else if (v === 0) n++; });
+    });
+    return { y: y, n: n, total: total };
+  }
+  function renderModes() {
+    var box = document.getElementById("modes");
+    box.textContent = "";
+    if (!isVocab(state.tab)) return;
+    var id = TESTS[state.tab].id, cur = state.mode[id] === "test" ? "test" : "fc";
+    box.append(h("div", { class: "modes", role: "group", "aria-label": "表示の切り替え" },
+      [["test", "テスト"], ["fc", "フラッシュカード"]].map(function (m) {
+        return h("button", { "aria-pressed": cur === m[0] ? "true" : "false", onclick: function () { state.mode[id] = m[0]; save(); renderAll(); } }, m[1]);
+      })));
+    var nLow = 0;
+    TESTS[state.tab].sections.forEach(function (s) { s.items.forEach(function (it) { if (it.low) nLow++; }); });
+    if (nLow) box.append(h("button", { class: "pill lowpill", "aria-pressed": state.hideLow ? "true" : "false", title: "見出しの語や、オーストリア・スイスだけの言い方",
+      onclick: function () { state.hideLow = !state.hideLow; saveLocal(); fcs.tab = -1; renderAll(); } }, (state.hideLow ? "✓ " : "") + "優先度低の " + nLow + "問を抜く"));
+  }
+  function mark(v) {
+    var c = fcs.order[fcs.pos]; if (!c) return;
+    state.fc[key(state.tab, c[0], c[1])] = v; save();
+    fcs.pos++; fcs.flip = false; renderFc();
+  }
+  function renderFc() {
+    var box = document.getElementById("fc");
+    box.textContent = "";
+    if (!inFc()) return;
+    if (fcs.tab !== state.tab) { fcs.tab = state.tab; fcs.scope = -1; fcs.only = false; fcs.rev = false; fcs.shuffled = false; buildDeck(); }
+    var t = TESTS[state.tab], st = fcStats();
+    var sel = h("select", { "aria-label": "範囲", onchange: function (e) { fcs.scope = +e.target.value; buildDeck(); renderFc(); } },
+      h("option", { value: "-1" }, "全部のカード"), t.sections.map(function (s, si) { return h("option", { value: String(si) }, s.title); }));
+    sel.value = String(fcs.scope);
+    var isGenus = false;
+    box.append(h("div", { class: "fc-opts" }, sel,
+      h("button", { class: "pill", "aria-pressed": fcs.only ? "true" : "false", onclick: function () { fcs.only = !fcs.only; buildDeck(); renderFc(); } }, "まだのカードだけ"),
+      h("button", { class: "pill", "aria-pressed": fcs.shuffled ? "true" : "false", onclick: function () { fcs.shuffled = !fcs.shuffled; buildDeck(); renderFc(); } }, "シャッフル"),
+      isGenus ? null : h("button", { class: "pill", "aria-pressed": fcs.rev ? "true" : "false", onclick: function () { fcs.rev = !fcs.rev; fcs.flip = false; renderFc(); } }, fcs.rev ? "独 → 和" : "和 → 独"),
+      h("button", { class: "reset", onclick: function () {
+        t.sections.forEach(function (s, si) { if (fcs.scope >= 0 && fcs.scope !== si) return; s.items.forEach(function (it, ii) { delete state.fc[key(state.tab, si, ii)]; }); });
+        save(); buildDeck(); renderFc();
+      } }, "覚えた記録を消す")));
+    var bar = h("div", { class: "bar", style: "margin-top:12px" }, h("div", { class: "b-ok", style: "width:" + (st.y / st.total * 100) + "%" }), h("div", { class: "b-ng", style: "width:" + (st.n / st.total * 100) + "%" }));
+    box.append(bar);
+    if (fcs.pos >= fcs.order.length) {
+      var y = 0, n = 0;
+      fcs.order.forEach(function (c) { var v = state.fc[key(state.tab, c[0], c[1])]; if (v === 1) y++; else n++; });
+      box.append(h("div", { class: "fc-done" },
+        fcs.order.length ? h("p", {}, "このセット " + fcs.order.length + "枚が終わりました。覚えた " + y + "枚 / まだ " + n + "枚") : h("p", {}, "この範囲のカードは全部「覚えた」になっています。"),
+        h("div", { class: "row" },
+          n ? h("button", { class: "btn", onclick: function () { fcs.only = true; buildDeck(); renderFc(); } }, "まだの " + n + "枚をもう一度") : null,
+          h("button", { class: "pill", onclick: function () { fcs.only = false; buildDeck(); renderFc(); } }, "最初から全部"))));
+      return;
+    }
+    var c = fcs.order[fcs.pos], cd = cardOf(c[0], c[1]), v = state.fc[key(state.tab, c[0], c[1])];
+    box.append(h("div", { class: "fc-meta" },
+      h("span", {}, h("i", {}, (fcs.pos + 1) + " / " + fcs.order.length), "  ·  ", t.sections[c[0]].title, "  ",
+        v === 1 ? h("span", { class: "mk y" }, "覚えた") : (v === 0 ? h("span", { class: "mk n" }, "まだ") : null)),
+      h("span", {}, "覚えた ", h("i", {}, st.y + " / " + st.total))));
+    var card = h("button", { class: "card" + (fcs.flip ? " back" : ""), "aria-live": "polite", onclick: function () { fcs.flip = !fcs.flip; renderFc(); } },
+      h("span", { class: "side" }, fcs.flip ? "答え" : "問題"),
+      h("span", { class: "front-t" + (cd.fde ? " de" : "") }, cd.front),
+      fcs.flip ? [h("span", { class: "ans-t" }, cd.back), cd.sub ? h("span", { class: "sub-t" }, cd.sub) : null, cd.exp ? h("span", { class: "exp-t" }, cd.exp) : null]
+               : h("span", { class: "hint" }, cd.hint + "(タップでめくる)"));
+    box.append(card);
+    if (fcs.flip) box.append(h("div", { class: "fc-acts" },
+      h("button", { class: "b-no", onclick: function () { mark(0); } }, "まだ"),
+      h("button", { class: "b-yes", onclick: function () { mark(1); } }, "覚えた")));
+    box.append(h("div", { class: "fc-nav" },
+      h("button", { disabled: fcs.pos === 0, onclick: function () { fcs.pos = Math.max(0, fcs.pos - 1); fcs.flip = false; renderFc(); } }, "← 前へ"),
+      h("button", { onclick: function () { fcs.pos++; fcs.flip = false; renderFc(); } }, "スキップ →")));
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!inFc() || /INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) return;
+    if (fcs.pos >= fcs.order.length) return;
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); fcs.flip = !fcs.flip; renderFc(); }
+    else if (e.key === "ArrowRight") { if (fcs.flip) mark(1); else { fcs.flip = true; renderFc(); } }
+    else if (e.key === "ArrowLeft") { if (fcs.flip) mark(0); }
+  });
+  function refresh() { renderTabs(); renderStrip(); renderRetryBar(); }
+  function renderAll() {
+    renderTabs(); renderModes();
+    var f = inFc();
+    document.getElementById("strip").hidden = f; document.getElementById("rbar").hidden = f; document.getElementById("list").hidden = f;
+    if (!f) { renderStrip(); renderRetryBar(); renderList(); } else { document.getElementById("list").textContent = ""; }
+    renderFc();
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.tagName === "IMG" && (t.closest(".pics") || t.closest(".pl"))) {
+      var z = h("div", { class: "zoom", role: "dialog", "aria-label": "絵の拡大", onclick: function () { z.remove(); } }, h("img", { src: t.src, alt: t.alt }), h("span", {}, "タップで閉じる"));
+      document.body.append(z);
+    }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { var z = document.querySelector(".zoom"); if (z) z.remove(); } });
+
+  // ---- 端末間の同期(Claude の db:ログイン中の本人だけが読み書きできる領域) ----
+  var syncReady = false, SYNC_KEY = "de-vocab-sync-v1";
+  var sm = { dirty: {} };
+  try { var smv = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); if (smv && smv.dirty) sm = smv; } catch (e) {}
+  function saveSm() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sm)); } catch (e) {} }
+  var sy = { col: null, seen: false, busy: false, again: false, timer: null, knownAt: {}, last: {}, lastOk: 0, failed: false, pendingRender: false };
+  var FIELDS = ["res", "fc", "retry"];
+  function vocabIds() { return TESTS.map(function (t) { return t.id; }); }
+  function slice(tid) {
+    var out = { res: {}, fc: {}, retry: {} }, pre = tid + "/";
+    FIELDS.forEach(function (f) { Object.keys(state[f]).sort().forEach(function (k) { if (k.indexOf(pre) === 0) out[f][k.slice(pre.length).replace("/", "_")] = state[f][k]; }); });
+    return out;
+  }
+  function applyRemote(tid, body) {
+    var pre = tid + "/";
+    FIELDS.forEach(function (f) {
+      Object.keys(state[f]).forEach(function (k) { if (k.indexOf(pre) === 0) delete state[f][k]; });
+      var src = (body && body[f]) || {};
+      Object.keys(src).forEach(function (k) { state[f][pre + k.replace("_", "/")] = src[k]; });
+    });
+  }
+  function setSync(kind, text) {
+    var p = document.getElementById("syncline"), m = document.getElementById("syncmsg");
+    if (!p || !m) return;
+    p.classList.toggle("on", kind === "on"); p.classList.toggle("warn", kind === "warn");
+    m.textContent = ""; m.append(h("span", { class: "dot" }), text);
+  }
+  function hhmm(t) { var d = new Date(t); return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function showOk() { setSync("on", "同期しています(最終同期 " + hhmm(sy.lastOk || Date.now()) + ")"); renderSyncButton(); }
+  function syncAfterSave() {
+    if (!syncReady) return;
+    var now = Date.now(), any = false;
+    vocabIds().forEach(function (id) { var js = JSON.stringify(slice(id)); if (js !== sy.last[id]) { sy.last[id] = js; sm.dirty[id] = now; any = true; } });
+    if (any) { saveSm(); schedule(); }
+    if (sy.pendingRender && !typing()) { sy.pendingRender = false; renderAll(); }
+  }
+  function schedule() {
+    if (!sy.col || !sy.seen) return;
+    if (sy.timer) return;
+    sy.timer = setTimeout(function () { sy.timer = null; flush(); }, 1200);
+  }
+  async function flush() {
+    if (!sy.col) return;
+    if (sy.busy) { sy.again = true; return; }
+    sy.busy = true;
+    var ids = Object.keys(sm.dirty);
+    if (ids.length) setSync("on", "同期しています…");
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i], s = slice(id), at = Date.now();
+      try {
+        await sy.col.doc("t-" + id).set({ res: s.res, fc: s.fc, retry: s.retry, updatedAt: at });
+        sy.knownAt[id] = at; if (sm.dirty[id] && sm.dirty[id] <= at) delete sm.dirty[id];
+        sy.lastOk = at; sy.failed = false;
+      } catch (e) {
+        sy.failed = true;
+        if (e && e.code === "invalid_argument") { sy.col = null; setSync("warn", "ログインが切れたため同期を止めました。もう一度ログインしてください"); renderSyncButton(); sy.busy = false; saveSm(); return; }
+        setSync("warn", "いまは同期できません。記録はこの端末に保存し、つながったら送ります");
+        if (e && e.code === "unavailable") { setTimeout(flush, 15000 + Math.random() * 5000); }
+        break;
+      }
+    }
+    saveSm();
+    sy.busy = false;
+    if (!sy.failed) showOk();
+    if (sy.again) { sy.again = false; flush(); }
+  }
+  function typing() { var a = document.activeElement; return !!(a && a.tagName === "INPUT" && a.value); }
+  function onSnap(snap) {
+    var changed = false, need = false, have = {};
+    snap.docs.forEach(function (d) {
+      var id = d.id.replace(/^t-/, ""); have[id] = true;
+      if (d.metadata.hasPendingWrites || vocabIds().indexOf(id) < 0) return;
+      var b = d.data() || {}, at = b.updatedAt || 0;
+      if (at === sy.knownAt[id]) return;
+      if (sm.dirty[id] && sm.dirty[id] > at) { need = true; return; }
+      applyRemote(id, b); sy.knownAt[id] = at; sy.last[id] = JSON.stringify(slice(id));
+      delete sm.dirty[id]; changed = true;
+    });
+    if (!snap.metadata.fromCache) {
+      if (!sy.seen) {
+        sy.seen = true; clearTimeout(sy.loadTimer);
+        vocabIds().forEach(function (id) { if (!have[id] && sy.last[id] !== JSON.stringify({ res: {}, fc: {}, retry: {} })) { sm.dirty[id] = sm.dirty[id] || Date.now(); } });
+      }
+      sy.lastOk = Date.now();
+      if (!sy.failed) showOk();
+    }
+    if (changed) { saveLocal(); saveSm(); if (typing()) sy.pendingRender = true; else renderAll(); }
+    if (need || Object.keys(sm.dirty).length) schedule();
+  }
+  // ---- 同期(Supabase の REST API を直接呼ぶ。設定は config.js) ----
+  var CFG = window.TANGO_CONFIG || {};
+  var SB_URL = (CFG.supabaseUrl || "").replace(/\/+$/, ""), SB_KEY = CFG.supabaseAnonKey || "";
+  var AUTH_KEY = "tango-auth-v1";
+  var auth = null;
+  try { auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) {}
+  function saveAuth() { try { if (auth) localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); else localStorage.removeItem(AUTH_KEY); } catch (e) {} }
+  function sbErr(status, body) {
+    var msg = (body && (body.error_description || body.msg || body.message || body.error)) || ("HTTP " + status);
+    var code = (status === 401 || status === 403 || (body && body.code === "42501")) ? "invalid_argument" : "unavailable";
+    return { code: code, status: status, message: String(msg) };
+  }
+  async function sbFetch(path, opts) {
+    var r;
+    try { r = await fetch(SB_URL + path, opts); } catch (e) { throw { code: "unavailable", message: "network" }; }
+    var text = await r.text(), body = null;
+    try { body = text ? JSON.parse(text) : null; } catch (e) {}
+    if (!r.ok) throw sbErr(r.status, body);
+    return body;
+  }
+  function setSession(s) {
+    if (!s || !s.access_token) return;
+    auth = { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || (Math.floor(Date.now() / 1000) + (s.expires_in || 3600)),
+      user: { id: s.user && s.user.id, email: s.user && s.user.email } };
+    saveAuth();
+  }
+  async function authCall(kind, email, password) {
+    var path = kind === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
+    var body = await sbFetch(path, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email: email, password: password }) });
+    if (body && body.access_token) { setSession(body); return "in"; }
+    return "confirm";
+  }
+  async function token() {
+    if (!auth) return null;
+    if (auth.expires_at - 60 > Date.now() / 1000) return auth.access_token;
+    try {
+      var body = await sbFetch("/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: auth.refresh_token }) });
+      setSession(body); return auth.access_token;
+    } catch (e) {
+      if (e.code === "invalid_argument" || e.status === 400) { auth = null; saveAuth(); renderSyncButton(); }
+      throw e;
+    }
+  }
+  async function rest(method, path, payload, extra) {
+    var t = await token();
+    if (!t) throw { code: "invalid_argument", message: "not signed in" };
+    var headers = Object.assign({ apikey: SB_KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" }, extra || {});
+    return sbFetch("/rest/v1/" + path, { method: method, headers: headers, body: payload ? JSON.stringify(payload) : undefined });
+  }
+  function restCol() {
+    return { doc: function (id) { return { set: async function (b) {
+      await rest("POST", "vocab_progress?on_conflict=user_id,deck",
+        { user_id: auth.user.id, deck: id, data: { res: b.res, fc: b.fc, retry: b.retry }, updated_at: b.updatedAt },
+        { Prefer: "resolution=merge-duplicates,return=minimal" });
+    } }; } };
+  }
+  var pulling = false;
+  async function pull() {
+    if (!sy.col || pulling) return;
+    pulling = true;
+    try {
+      var rows = await rest("GET", "vocab_progress?select=deck,data,updated_at");
+      onSnap({ docs: (rows || []).map(function (row) {
+        return { id: row.deck, data: function () { return Object.assign({}, row.data || {}, { updatedAt: Number(row.updated_at) || 0 }); }, metadata: { hasPendingWrites: false, fromCache: false } };
+      }), metadata: { fromCache: false } });
+    } catch (e) {
+      if (e.code === "invalid_argument") { sy.col = null; setSync("warn", "ログインが切れました。もう一度ログインしてください"); renderSyncButton(); }
+      else setSync("warn", "いまは同期できません。記録はこの端末に保存し、つながったら送ります");
+    }
+    pulling = false;
+  }
+  function renderSyncButton() {
+    var line = document.getElementById("syncline");
+    var old = line.querySelector("button"); if (old) old.remove();
+    if (!SB_URL || !SB_KEY) return;
+    if (auth) line.append(h("button", { onclick: function () { if (sy.col) flush(); openAccount(); } }, "アカウント"));
+    else line.append(h("button", { onclick: openLogin }, "ログインして同期"));
+  }
+  function closeModal() { var m = document.querySelector(".modal"); if (m) m.remove(); }
+  function openLogin() {
+    closeModal();
+    var email = h("input", { type: "email", autocomplete: "username", required: "required" });
+    var pass = h("input", { type: "password", autocomplete: "current-password", required: "required", minlength: "6" });
+    var msg = h("p", { class: "msg" });
+    async function go(kind) {
+      msg.className = "msg"; msg.textContent = kind === "signup" ? "登録しています…" : "ログインしています…";
+      try {
+        var r = await authCall(kind, email.value.trim(), pass.value);
+        if (r === "confirm") { msg.className = "msg ok"; msg.textContent = "確認メールを送りました。メールのリンクを開いてから、ここでログインしてください。"; return; }
+        closeModal(); begin();
+      } catch (e) {
+        msg.textContent = /Invalid login/i.test(e.message) ? "メールアドレスかパスワードが違います" : /already registered/i.test(e.message) ? "このメールアドレスは登録済みです。ログインしてください" : (e.code === "unavailable" && e.message === "network" ? "ネットにつながっていません" : "エラー: " + e.message);
+      }
+    }
+    var form = h("form", { class: "dialog", onsubmit: function (ev) { ev.preventDefault(); go("login"); } },
+      h("h2", {}, "ログインして同期"),
+      h("p", {}, "パソコンとスマホで同じアカウントにログインすると、記録が共有されます。初めての端末では「新規登録」を1回だけ押してください。"),
+      h("label", {}, "メールアドレス", email), h("label", {}, "パスワード(6文字以上)", pass), msg,
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "ghost", onclick: closeModal }, "閉じる"),
+        h("button", { type: "button", class: "ghost", onclick: function () { if (form.reportValidity()) go("signup"); } }, "新規登録"),
+        h("button", { type: "submit", class: "primary" }, "ログイン")));
+    document.body.append(h("div", { class: "modal", onclick: function (e) { if (e.target === this) closeModal(); } }, form));
+    email.focus();
+  }
+  function openAccount() {
+    closeModal();
+    var box = h("div", { class: "dialog" },
+      h("h2", {}, "アカウント"),
+      h("p", {}, (auth && auth.user && auth.user.email) || ""),
+      h("p", {}, "ログアウトしても、この端末の記録は消えません。"),
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "ghost", onclick: function () {
+          auth = null; saveAuth(); sy.col = null; closeModal();
+          setSync("", "記録はこの端末だけに保存しています(ログインすると、ほかの端末と同期されます)"); renderSyncButton(); } }, "ログアウト"),
+        h("button", { type: "button", class: "primary", onclick: closeModal }, "閉じる")));
+    document.body.append(h("div", { class: "modal", onclick: function (e) { if (e.target === this) closeModal(); } }, box));
+  }
+  var pollTimer = null;
+  function begin() {
+    if (!auth || !SB_URL) return;
+    sy.col = restCol(); sy.seen = false; sy.knownAt = {};
+    setSync("", "ほかの端末の記録を読み込んでいます…");
+    renderSyncButton();
+    pull();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(function () { if (document.visibilityState === "visible") pull(); }, 60000);
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") pull(); else if (sy.col && Object.keys(sm.dirty).length) flush(); });
+  window.addEventListener("online", function () { pull(); if (Object.keys(sm.dirty).length) flush(); });
+  async function startSync() {
+    vocabIds().forEach(function (id) { sy.last[id] = JSON.stringify(slice(id)); });
+    syncReady = true;
+    if (!SB_URL || !SB_KEY) { setSync("", "記録はこの端末に保存しています(同期は未設定です)"); return; }
+    if (!auth) { setSync("", "記録はこの端末だけに保存しています(ログインすると、ほかの端末と同期されます)"); renderSyncButton(); return; }
+    begin();
+  }
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+  renderAll();
+  startSync();
+})();
+</script>
+</body>
+</html>
