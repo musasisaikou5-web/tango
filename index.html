@@ -294,16 +294,21 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 }
 @media (min-width: 960px) and (max-width: 1399px) { .term.hasex { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } .term.hasex .ex-t { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; border-left: 0; padding-left: 0; } .term.hasex .sp { grid-column: 3; } }
 
-.voice-dlg { width: min(100%, 34rem); }
-.voice-dlg label { gap: 6px; }
-.voice-dlg select { font: inherit; font-size: .9rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); min-width: 0; width: 0; flex: 1 1 0; text-overflow: ellipsis; }
-.voice-dlg, .voice-dlg label { min-width: 0; }
-.voice-dlg .row { display: flex; gap: 8px; align-items: center; justify-content: flex-start; }
-.voice-dlg > .row { justify-content: flex-end; }
-.voice-dlg .row button { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); font-weight: 600; white-space: nowrap; }
-.voice-dlg input[type=range] { width: 100%; }
-.voice-dlg .small-note { font-size: .78rem; }
-.vall { font-size: .8rem; color: var(--muted); } .vall ul { margin: 6px 0 0; padding-left: 1.2em; max-height: 9rem; overflow: auto; }
+.dialog.voice-dlg { width: min(100%, 30rem); max-height: calc(100vh - 32px); overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.voice-dlg * { min-width: 0; }
+.voice-dlg .vsub { margin-top: -8px; }
+.vfield { display: flex; flex-direction: column; gap: 6px; }
+.vlabel { font-size: .85rem; font-weight: 600; }
+.vrow { display: flex; gap: 8px; align-items: stretch; }
+.vrow select { flex: 1 1 0; width: 0; font: inherit; font-size: .9rem; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); text-overflow: ellipsis; }
+.vtest { flex: none; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-weight: 600; white-space: nowrap; }
+.vstatus { margin: 0; font-size: .82rem; padding: 8px 10px; border-radius: 6px; background: var(--surface); color: var(--muted); }
+.vstatus.start, .vstatus.end { color: var(--ok); background: var(--ok-bg); } .vstatus.error, .vstatus.silent { color: var(--ng); background: var(--ng-bg); }
+.voice-dlg input[type=range] { width: 100%; margin: 0; }
+.vall { font-size: .8rem; color: var(--muted); } .vall ul { margin: 6px 0 0; padding-left: 1.2em; max-height: 9rem; overflow: auto; overflow-wrap: anywhere; }
+.vnote { margin: 0; font-size: .78rem; color: var(--muted); }
+.vfoot { display: flex; justify-content: flex-end; }
+.vfoot button { padding: 7px 18px; border-radius: 6px; border: 1px solid var(--accent); font-weight: 600; }
 .voice-link { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 2px 12px; font-size: .82rem; color: var(--muted); margin-top: 10px; }
 .modal { position: fixed; inset: 0; z-index: 60; background: rgba(15,20,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog { width: min(100%, 380px); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.25); display: grid; gap: 10px; }
@@ -732,7 +737,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (vset[base]) { var chosen = VOICES.find(function (v) { return v.name === vset[base]; }); if (chosen) return chosen; }
     return cands.slice().sort(function (a, b) { return scoreVoice(b, lang) - scoreVoice(a, lang); })[0] || null;
   }
-  function speak(txt, lang) {
+  function speak(txt, lang, cb) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { toast("この端末のブラウザは読み上げに対応していません"); return; }
     var text = speechText(txt); if (!text) return;
     if (!VOICES.length) loadVoices();
@@ -741,10 +746,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       warnedVoice[base] = 1;
       toast((base === "de" ? "ドイツ語" : "英語") + "の声がこのブラウザから見つからないため、別の声で読んでいます。「🔊 発音の設定」で確認できます。");
     }
-    speakNow(text, lang, v, false);
+    speakNow(text, lang, v, false, cb);
   }
   var curUtter = null, speakTimer = null;
-  function speakNow(text, lang, v, retried) {
+  function speakNow(text, lang, v, retried, cb) {
+    cb = cb || function () {};
     var ss = window.speechSynthesis;
     clearTimeout(speakTimer);
     var busy = false;
@@ -754,55 +760,67 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       var u = new SpeechSynthesisUtterance(text);
       u.lang = v ? v.lang : lang; if (v) u.voice = v; u.rate = vset.rate || 0.9; u.volume = 1;
       var started = false;
-      u.onstart = function () { started = true; };
+      u.onstart = function () { started = true; cb("start", u.voice ? u.voice.name : "(既定の声)"); };
+      u.onend = function () { cb("end"); };
       u.onerror = function (e) {
         if (e && (e.error === "interrupted" || e.error === "canceled")) return;
         // ネット経由の声が失敗したら、端末内の声でやり直す
         var base = lang.slice(0, 2).toLowerCase(), local = voicesFor(base).find(function (x) { return x.localService !== false; });
-        if (!retried && v && v.localService === false && local) { speakNow(text, lang, local, true); return; }
+        if (!retried && v && v.localService === false && local) { cb("retry", e && e.error); speakNow(text, lang, local, true, cb); return; }
+        cb("error", (e && e.error) || "不明");
         toast("音声を再生できませんでした(" + ((e && e.error) || "不明なエラー") + ")。音量やミュート、ネット接続を確認してください。");
       };
       curUtter = u; // 再生中に消されないよう参照を残す
-      try { ss.speak(u); } catch (err) { toast("音声を再生できませんでした"); return; }
+      cb("queued", v ? v.name : "(既定の声)");
+      try { ss.speak(u); } catch (err) { cb("error", String(err)); toast("音声を再生できませんでした"); return; }
       // 3 秒たっても始まらないときは、端末内の声で再挑戦
       setTimeout(function () {
         if (started || curUtter !== u) return;
         try { if (ss.speaking) return; } catch (e) {}
         var base = lang.slice(0, 2).toLowerCase(), local = voicesFor(base).find(function (x) { return x.localService !== false; });
-        if (!retried && v && v.localService === false && local) speakNow(text, lang, local, true);
+        if (!retried && v && v.localService === false && local) { cb("retry", "3秒反応なし"); speakNow(text, lang, local, true, cb); }
+        else cb("silent");
       }, 3000);
     }, busy ? 120 : 30);
   }
   function openVoice() {
     closeModal(); loadVoices();
-    var box = h("div", { class: "dialog voice-dlg" });
+    var box = h("div", { class: "dialog voice-dlg", role: "dialog", "aria-label": "発音の設定" });
+    var status = h("p", { class: "vstatus" }, "「▶ 試す」を押すと、ここに再生の状況が出ます。");
+    function report(kind, info) {
+      var m = { queued: "再生を準備中… (" + info + ")", start: "▶ 再生中: " + info, end: "✓ 再生が終わりました", retry: "高音質の声が使えなかったので端末内の声でやり直します (" + info + ")", error: "✕ エラー: " + info, silent: "✕ 3秒待っても音が始まりませんでした" }[kind];
+      status.textContent = m || kind; status.className = "vstatus " + kind;
+    }
     function build() {
       box.textContent = "";
-      box.append(h("h2", {}, "発音の設定"));
       var all = VOICES.length;
-      box.append(h("p", {}, "このブラウザで使える声: " + all + "個" + (all ? "" : "(読み込み中か、ブラウザが声の一覧を隠しています)")));
+      box.append(h("h2", {}, "発音の設定"), h("p", { class: "vsub" }, "このブラウザで使える声: " + all + "個" + (all ? "" : "(読み込み中か、ブラウザが声の一覧を隠しています)")));
       [["de", "de-DE", "ドイツ語", "Guten Morgen! Wie geht es Ihnen heute?"], ["en", "en-US", "英語", "Good morning! How are you today?"]].forEach(function (L) {
         var list = voicesFor(L[0]), cur = pickVoice(L[1]);
-        var sel = h("select", { onchange: function (e) { vset[L[0]] = e.target.value; saveVset(); build(); } },
-          h("option", { value: "" }, "おまかせ" + (cur && !vset[L[0]] ? "(" + cur.name + ")" : "")),
-          list.map(function (v) { return h("option", { value: v.name }, v.name + "  [" + v.lang + "]" + (v.localService === false ? " ☁" : "")); }),
-          VOICES.filter(function (v) { return list.indexOf(v) < 0; }).map(function (v) { return h("option", { value: v.name }, "(他の言語) " + v.name + "  [" + (v.lang || "?") + "]"); }));
+        var sel = h("select", { "aria-label": L[2] + "の声", onchange: function (e) { vset[L[0]] = e.target.value; saveVset(); build(); } },
+          h("option", { value: "" }, "おまかせ" + (cur && !vset[L[0]] ? ":" + shortName(cur) : "")),
+          list.map(function (v) { return h("option", { value: v.name }, shortName(v) + (v.localService === false ? " ☁" : "")); }),
+          VOICES.filter(function (v) { return list.indexOf(v) < 0; }).map(function (v) { return h("option", { value: v.name }, "(他の言語) " + shortName(v)); }));
         sel.value = vset[L[0]] || "";
-        box.append(h("label", {}, L[2] + "の声", h("span", { class: "row" }, sel, h("button", { type: "button", class: "ghost", onclick: function () { speak(L[3], L[1]); } }, "▶ 試す"))));
-        if (!list.length) box.append(h("p", { class: "msg" }, L[2] + "の声がこのブラウザに見つかりません。"));
+        box.append(h("div", { class: "vfield" }, h("span", { class: "vlabel" }, L[2] + "の声"),
+          h("div", { class: "vrow" }, sel, h("button", { type: "button", class: "vtest", onclick: function () { report("queued", "…"); speak(L[3], L[1], report); } }, "▶ 試す")),
+          list.length ? null : h("p", { class: "msg" }, L[2] + "の声がこのブラウザに見つかりません。")));
       });
+      box.append(status);
+      var rv = h("b", {}, (vset.rate || 0.9).toFixed(2) + "倍");
+      var rate = h("input", { type: "range", min: "0.6", max: "1.2", step: "0.05", value: String(vset.rate || 0.9), "aria-label": "読む速さ", oninput: function (e) { vset.rate = +e.target.value; rv.textContent = vset.rate.toFixed(2) + "倍"; saveVset(); } });
+      box.append(h("div", { class: "vfield" }, h("span", { class: "vlabel" }, "読む速さ ", rv), rate));
       if (all) box.append(h("details", { class: "vall" }, h("summary", {}, "このブラウザの声の一覧(" + all + "個)"),
         h("ul", {}, VOICES.map(function (v) { return h("li", {}, v.name + " [" + (v.lang || "?") + "]" + (v.localService === false ? " ☁" : "")); }))));
-      var rate = h("input", { type: "range", min: "0.6", max: "1.2", step: "0.05", value: String(vset.rate || 0.9), oninput: function (e) { vset.rate = +e.target.value; rv.textContent = vset.rate.toFixed(2) + "倍"; saveVset(); } });
-      var rv = h("span", {}, (vset.rate || 0.9).toFixed(2) + "倍");
-      box.append(h("label", {}, "読む速さ ", rv, rate));
-      box.append(h("p", { class: "small-note" }, "☁ はネット経由の高音質な声です。Windows では Brave より Microsoft Edge のほうが自然な声(Natural)を多く使えます。"));
-      box.append(h("div", { class: "row" }, h("button", { type: "button", class: "primary", onclick: closeModal }, "閉じる")));
+      box.append(h("p", { class: "vnote" }, "☁ はネット経由の高音質な声です。"));
+      box.append(h("div", { class: "vfoot" }, h("button", { type: "button", class: "primary", onclick: closeModal }, "閉じる")));
     }
     build();
     document.body.append(h("div", { class: "modal", onclick: function (e) { if (e.target === this) closeModal(); } }, box));
     if (!VOICES.length) setTimeout(function () { loadVoices(); if (document.body.contains(box)) build(); }, 800);
   }
+  function shortName(v) { return (v.name || "").replace(/^Microsoft\s+/, "").replace(/\s+-\s+.*$/, "").replace(/\s*Online\s*/, " ").trim() + " [" + (v.lang || "?") + "]"; }
+
   function langName(ti) { return langOf(ti).indexOf("en") === 0 ? "英語" : "ドイツ語"; }
   function langShort(ti) { return langOf(ti).indexOf("en") === 0 ? "英" : "独"; }
   function exBlock(it, lang) {
