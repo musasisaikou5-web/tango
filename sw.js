@@ -1,7 +1,7 @@
 /* オフラインでも開けるようにするための Service Worker。
    ネットにつながっていれば最新版を取り、つながっていなければ保存済みのものを使う。 */
-const CACHE = "tango-v2";
-const ASSETS = ["./", "./index.html", "./config.js", "./data/de.js", "./manifest.webmanifest",
+const CACHE = "tango-v3";
+const ASSETS = ["./", "./index.html", "./config.js", "./data/de.js", "./data/en.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((a) => new Request(a, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
