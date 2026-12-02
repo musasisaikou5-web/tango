@@ -144,8 +144,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 
 /* ---- 画面の階層: 一覧 → 課 → 学習 ---- */
 .topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); display: flex; align-items: center; gap: 8px; padding: 6px 0 10px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
-.back { border: 0; background: transparent; color: var(--accent); font-weight: 600; font-size: .95rem; padding: 6px 4px; display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
-.back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backbtn { border: 0; background: transparent; color: var(--accent); font-weight: 600; font-size: .95rem; padding: 6px 4px; display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.backbtn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar .ttl { margin-left: auto; font-size: .85rem; color: var(--muted); white-space: nowrap; }
 .sec-h { font-size: .78rem; font-weight: 700; letter-spacing: .08em; color: var(--muted); margin: 22px 0 8px; }
 .today { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
@@ -324,6 +324,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 .mini.a .g { background: #157a3a; } .mini.a .y { background: #e0a43a; }
 .mini.f .g { background: #1f56c3; } .mini.t .g { background: #8a3ab9; }
 .mini.a .ml { color: #157a3a; } .mini.f .ml { color: #1f56c3; } .mini.t .ml { color: #8a3ab9; }
+.audio-row { display: inline-flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px 10px; vertical-align: top; }
 .modal { position: fixed; inset: 0; z-index: 60; background: rgba(15,20,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog { width: min(100%, 380px); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.25); display: grid; gap: 10px; }
 .dialog h2 { margin: 0; font-size: 1.15rem; }
@@ -388,6 +389,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 @media (min-width: 1900px) { html { font-size: 22px; } }
 @media (min-width: 2400px) { html { font-size: 24px; } }
 @media (min-width: 960px) { .card { min-height: 18rem; } .card .front-t { font-size: 1.7rem; } .card .ans-t { font-size: 1.9rem; } }
+/* 長い単語や例文が横にはみ出さないように */
+.card > *, .card .ans-row > * { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.card .exp-t, .card .sub-t, .card .front-t, .ex-t, .ex-t > *, .res, .res *, .exp-t, .tr { overflow-wrap: anywhere; min-width: 0; }
+.ex-t { max-width: 100%; }
+.card .ans-row { flex-wrap: wrap; }
 </style>
 
 </head>
@@ -551,7 +557,13 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var r = state.res[k];
     var row = h("li", { class: "item" + (r ? " " + r.status : "") });
     function redo() { row.replaceWith(renderItem(ti, si, ii)); refresh(); }
-    function record(status, given) { state.res[k] = { status: status, given: given }; save(); redo(); }
+    function record(status, given) {
+      state.res[k] = { status: status, given: given }; save(); redo();
+      if (srsOpt.auto && isVocab(ti)) {
+        var say = item.type === "choice" && /^___/.test(item.q) ? item.q.replace(/^___\s*/, item.ans[0] + " ").replace(/[((].*$/, "") : item.ans[0];
+        speak(say, langOf(ti));
+      }
+    }
 
     var m = BLANK.exec(item.q);
     var before = m ? item.q.slice(0, m.index) : item.q;
@@ -979,9 +991,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var newSel = h("select", { "aria-label": "1日の新規カード", onchange: function (e) { srsOpt.newPerDay = +e.target.value; saveSrsOpt(); renderSrs(); } },
       [5, 10, 20, 30, 50, 100].map(function (n) { return h("option", { value: String(n) }, "新規 " + n + "枚/日"); }));
     newSel.value = String(srsOpt.newPerDay);
-    box.append(h("div", { class: "fc-opts" }, scopeSel, newSel,
-      h("button", { class: "pill", "aria-pressed": srsOpt.auto ? "true" : "false", onclick: function () { srsOpt.auto = !srsOpt.auto; saveSrsOpt(); renderSrs(); } }, "🔊 自動再生"),
-      h("button", { class: "pill", onclick: openVoice }, "声の設定")));
+    box.append(h("div", { class: "fc-opts" }, scopeSel, newSel));
     var q = srsQueue();
     if (!srsS.cur || (state.srs[srsS.cur.k] && srsS.cur.c !== state.srs[srsS.cur.k] && !srsS.flip)) srsS.cur = srsPick(q);
     var cur = srsS.cur;
@@ -1055,6 +1065,15 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var nLow = 0;
     TESTS[state.tab].sections.forEach(function (s) { s.items.forEach(function (it) { if (it.low) nLow++; }); });
     if (nLow) box.append(lowToggle(nLow));
+    box.append(h("div", { class: "audio-row" },
+      h("button", { class: "pill", "aria-pressed": srsOpt.auto ? "true" : "false", title: "答えを見たとき・答えたときに自動で発音します",
+        onclick: function () { srsOpt.auto = !srsOpt.auto; saveSrsOpt(); renderModes(); } }, (srsOpt.auto ? "🔊 自動再生 オン" : "🔇 自動再生 オフ")),
+      h("button", { class: "pill", onclick: openVoice }, "声の設定")));
+  }
+  function fcAutoSpeak() {
+    if (!fcs.flip || !srsOpt.auto) return;
+    var c = fcs.order[fcs.pos]; if (!c) return;
+    var cd = cardOf(c[0], c[1]); if (cd && cd.say) speak(cd.say, langOf(state.tab));
   }
   function mark(v) {
     var c = fcs.order[fcs.pos]; if (!c) return;
@@ -1113,8 +1132,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   document.addEventListener("keydown", function (e) {
     if (!inFc() || /INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) return;
     if (fcs.pos >= fcs.order.length) return;
-    if (e.key === " " || e.key === "Enter") { e.preventDefault(); fcs.flip = !fcs.flip; renderFc(); }
-    else if (e.key === "ArrowRight") { if (fcs.flip) mark(1); else { fcs.flip = true; renderFc(); } }
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); fcs.flip = !fcs.flip; renderFc(); fcAutoSpeak(); }
+    else if (e.key === "ArrowRight") { if (fcs.flip) mark(1); else { fcs.flip = true; renderFc(); fcAutoSpeak(); } }
     else if (e.key === "ArrowLeft") { if (fcs.flip) mark(0); }
   });
   function refresh() { renderTabs(); renderStrip(); renderRetryBar(); }
@@ -1138,7 +1157,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (m[3]) state.mode[TESTS[ti].id] = m[3];
   }
   window.addEventListener("popstate", function () { fromHash(); renderAll(); });
-  function backBtn(label, fn) { return h("button", { class: "back", onclick: fn }, "‹ ", h("span", {}, label)); }
+  function backBtn(label, fn) { return h("button", { class: "backbtn", onclick: fn }, "‹ ", h("span", {}, label)); }
   function back(to) { if (history.state && history.state.v && history.length > 1) history.back(); else go(to); }
   function termStatus(k) { var c = state.srs[k]; if (!c) return 0; if (c.s !== "r") return 1; return c.i >= 21 ? 3 : 2; }
   var STATUS = ["未学習", "学習中", "復習中", "定着"];
