@@ -410,6 +410,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 .dialog .ghost { background: transparent; color: var(--accent); }
 .dialog .msg { min-height: 1.2em; font-size: .85rem; color: var(--ng); }
 .dialog .msg.ok { color: var(--ok); }
+.dialog .linkbtn { justify-self: start; background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
 
 .srs-counts { display: flex; gap: 14px; justify-content: center; margin: 14px 0 8px; font-family: var(--f-mono); font-size: .95rem; }
 .srs-counts .cn { color: #1f56c3; } .srs-counts .cl { color: #c0331f; } .srs-counts .cr { color: #157a3a; }
@@ -539,8 +540,43 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (curId) { var ni = TESTS.findIndex(function (t) { return t.id === curId; }); state.tab = ni >= 0 ? ni : 0; }
     if (state.tab >= TESTS.length) state.tab = 0;
   }
+  // 編集データを「1項目=1キー」に平らにする(端末間で項目ごとにまぜるため)
+  function flatCustom(c) {
+    var o = {};
+    Object.keys(c.decks || {}).forEach(function (tid) {
+      var d = c.decks[tid] || {};
+      if (d.title != null) o[tid + "|title"] = d.title;
+      if (d.gone) o[tid + "|gone"] = 1;
+      Object.keys(d.mod || {}).forEach(function (k) { o[tid + "|mod|" + k] = d.mod[k]; });
+      Object.keys(d.del || {}).forEach(function (k) { if (d.del[k]) o[tid + "|del|" + k] = 1; });
+      (d.add || []).forEach(function (a) { o[tid + "|add|" + a.uid] = a; });
+    });
+    (c.newDecks || []).forEach(function (nd) { o["nd|" + nd.id] = nd; });
+    return o;
+  }
+  function unflatCustom(o, prev) {
+    var decks = {}, nds = [], order = {};
+    ((prev && prev.newDecks) || []).forEach(function (nd, i) { order["nd|" + nd.id] = i; });
+    Object.keys((prev && prev.decks) || {}).forEach(function (tid) { ((prev.decks[tid] || {}).add || []).forEach(function (a, i) { order[tid + "|add|" + a.uid] = i; }); });
+    function ord(a, b) { var x = order[a], y = order[b]; if (x != null && y != null) return x - y; if (x != null) return -1; if (y != null) return 1; return a < b ? -1 : a > b ? 1 : 0; }
+    Object.keys(o).sort(ord).forEach(function (fk) {
+      var parts = fk.split("|"), v = o[fk];
+      if (parts[0] === "nd") { nds.push(v); return; }
+      var d = decks[parts[0]] || (decks[parts[0]] = {});
+      if (parts[1] === "title") d.title = v;
+      else if (parts[1] === "gone") d.gone = true;
+      else if (parts[1] === "mod") { (d.mod || (d.mod = {}))[parts.slice(2).join("|")] = v; }
+      else if (parts[1] === "del") { (d.del || (d.del = {}))[parts.slice(2).join("|")] = 1; }
+      else if (parts[1] === "add") { (d.add || (d.add = [])).push(v); }
+    });
+    return { decks: decks, newDecks: nds };
+  }
+  var customLastFlat = flatCustom(custom);
   function customChanged() {
-    custom.updatedAt = Date.now(); custom.dirty = true; saveCustomLocal();
+    var now = Date.now(), nf = flatCustom(custom);
+    custom.mt = custom.mt || {};
+    stampDiff(customLastFlat, nf, custom.mt, now); customLastFlat = nf;
+    custom.updatedAt = now; custom.dirty = true; saveCustomLocal();
     applyCustom(); pushCustom();
   }
   var KEY = "de-quiz-v1";
@@ -1355,7 +1391,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     state.tab = ti; state.view = m[1] === "d" ? "deck" : "study";
     if (m[3]) state.mode[TESTS[ti].id] = m[3];
   }
-  window.addEventListener("popstate", function () { fromHash(); renderAll(); });
+  window.addEventListener("popstate", function () {
+    var ah = takeAuthHash();
+    if (ah) { useAuthHash(ah).then(function (ok) { if (ok) begin(); }); }
+    fromHash(); renderAll();
+  });
   function backBtn(label, fn) { return h("button", { class: "backbtn", onclick: fn }, "‹ ", h("span", {}, label)); }
   function goReplace(view) {
     state.view = view; save();
@@ -1760,14 +1800,22 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { var z = document.querySelector(".zoom"); if (z) z.remove(); } });
 
-  // ---- 端末間の同期(Claude の db:ログイン中の本人だけが読み書きできる領域) ----
+  // ---- 端末間の同期 ----
+  // 単語1つ(キー1つ)ごとに「いつ変えたか」を記録し、2台の記録は新しい方を単語ごとに残してまぜる。
+  // 送るときはサーバーの最新を読んでまぜてから、読んだ版のままの時だけ書く(ほかの端末と同時でも消し合わない)。
   var syncReady = false, SYNC_KEY = "de-vocab-sync-v1";
-  var sm = { dirty: {} };
-  try { var smv = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); if (smv && smv.dirty) sm = smv; } catch (e) {}
+  var sm = { dirty: {}, mt: {} };
+  try { var smv = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); if (smv && smv.dirty) { sm = smv; sm.mt = sm.mt || {}; } } catch (e) {}
   function saveSm() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sm)); } catch (e) {} }
-  var sy = { col: null, seen: false, busy: false, again: false, timer: null, knownAt: {}, last: {}, lastOk: 0, failed: false, pendingRender: false };
+  var sy = { col: null, seen: false, busy: false, again: false, timer: null, knownAt: {}, last: {}, lastObj: {}, lastOk: 0, failed: false, pendingRender: false };
   var FIELDS = ["res", "fc", "retry", "srs", "lg"];
+  var TOMB_TTL = 120 * 86400000;
   function vocabIds() { return TESTS.map(function (t) { return t.id; }); }
+  function canon(v) {
+    if (v === null || typeof v !== "object") return JSON.stringify(v);
+    if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+    return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(v[k]); }).join(",") + "}";
+  }
   function slice(tid) {
     var out = { res: {}, fc: {}, retry: {}, srs: {}, lg: {} }, pre = tid + "/";
     FIELDS.forEach(function (f) { Object.keys(state[f]).sort().forEach(function (k) { if (k.indexOf(pre) === 0) out[f][k.slice(pre.length).replace("/", "_")] = state[f][k]; }); });
@@ -1781,6 +1829,44 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       Object.keys(src).forEach(function (k) { state[f][pre + k.replace("_", "/")] = src[k]; });
     });
   }
+  // a→b で変わったキーに時刻を押す(消えたキーも「消した時刻」として残す)
+  function stampDiff(a, b, mt, now) {
+    a = a || {}; b = b || {};
+    var keys = {}; Object.keys(a).forEach(function (k) { keys[k] = 1; }); Object.keys(b).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) { if ((k in a) !== (k in b) || canon(a[k]) !== canon(b[k])) mt[k] = now; });
+  }
+  // 項目ごとに新しい方を残す。lDef/rDef は時刻が記録されていない古いデータの仮の時刻
+  function lwwMerge(lv, lm, lDef, rv, rm, rDef, sumMax) {
+    var keys = {}, v = {}, m = {}, now = Date.now();
+    [lv, lm, rv, rm].forEach(function (o) { Object.keys(o || {}).forEach(function (k) { keys[k] = 1; }); });
+    Object.keys(keys).forEach(function (k) {
+      var inL = k in lv, inR = k in rv;
+      var lt = lm[k] || (inL ? lDef : 0), rt = rm[k] || (inR ? rDef : 0), t;
+      if (sumMax && inL && inR && typeof lv[k] === "object" && typeof rv[k] === "object") {
+        var mx = {}; Object.keys(lv[k]).concat(Object.keys(rv[k])).forEach(function (x) { mx[x] = Math.max(+lv[k][x] || 0, +rv[k][x] || 0); });
+        v[k] = mx; t = Math.max(lt, rt);
+      } else if (rt > lt || (rt === lt && inR)) { if (inR) v[k] = rv[k]; t = rt; }
+      else { if (inL) v[k] = lv[k]; t = lt; }
+      if (t && ((k in v) || now - t < TOMB_TTL)) m[k] = t;
+    });
+    return { v: v, m: m };
+  }
+  function mergeDeck(id, row) {
+    var L = slice(id), Lm = sm.mt[id] || {}, R = (row && row.data) || {}, Rm = R.m || null, Rat = row ? (Number(row.updated_at) || 0) : 0;
+    var vals = {}, ms = {};
+    FIELDS.forEach(function (f) {
+      var r = lwwMerge(L[f] || {}, Lm[f] || {}, sm.dirty[id] || 0, R[f] || {}, (Rm && Rm[f]) || {}, Rm ? 0 : Rat, f === "lg");
+      vals[f] = r.v; ms[f] = r.m;
+    });
+    var localChanged = canon(vals) !== canon(L);
+    var remoteVals = {}; FIELDS.forEach(function (f) { remoteVals[f] = R[f] || {}; });
+    var needPush = canon(vals) !== canon(remoteVals) || canon(ms) !== canon(Rm || {}) || !row;
+    if (!row && !FIELDS.some(function (f) { return Object.keys(vals[f]).length; })) needPush = false;
+    if (localChanged) applyRemote(id, vals);
+    sm.mt[id] = ms;
+    var js = JSON.stringify(slice(id)); sy.last[id] = js; sy.lastObj[id] = JSON.parse(js);
+    return { vals: vals, m: ms, localChanged: localChanged, needPush: needPush };
+  }
   function setSync(kind, text) {
     var p = document.getElementById("syncline"), m = document.getElementById("syncmsg");
     if (!p || !m) return;
@@ -1792,7 +1878,14 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   function syncAfterSave() {
     if (!syncReady) return;
     var now = Date.now(), any = false;
-    vocabIds().forEach(function (id) { var js = JSON.stringify(slice(id)); if (js !== sy.last[id]) { sy.last[id] = js; sm.dirty[id] = now; any = true; } });
+    vocabIds().forEach(function (id) {
+      var js = JSON.stringify(slice(id));
+      if (js === sy.last[id]) return;
+      var obj = JSON.parse(js), prev = sy.lastObj[id] || (sy.last[id] ? JSON.parse(sy.last[id]) : {});
+      var mt = sm.mt[id] || (sm.mt[id] = {});
+      FIELDS.forEach(function (f) { stampDiff(prev[f], obj[f], mt[f] || (mt[f] = {}), now); });
+      sy.last[id] = js; sy.lastObj[id] = obj; sm.dirty[id] = now; any = true;
+    });
     if (any) { saveSm(); schedule(); }
     if (sy.pendingRender && !typing()) { sy.pendingRender = false; renderAll(); }
   }
@@ -1801,18 +1894,48 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (sy.timer) return;
     sy.timer = setTimeout(function () { sy.timer = null; flush(); }, 1200);
   }
+  function deckPath(deck) { return "vocab_progress?deck=eq." + encodeURIComponent(deck); }
+  // サーバーの最新を読む → まぜる → 読んだ版のままなら書く(だめなら読み直してやり直す)
+  async function casWrite(deck, build) {
+    for (var tries = 0; tries < 5; tries++) {
+      var rows = await rest("GET", deckPath(deck) + "&select=deck,data,updated_at");
+      var row = (rows && rows[0]) || null, rat = row ? (Number(row.updated_at) || 0) : 0;
+      var out = build(row);
+      if (!out) return { at: rat, wrote: false };
+      var at = Math.max(Date.now(), rat + 1);
+      if (row) {
+        var res = await rest("PATCH", deckPath(deck) + "&updated_at=eq." + rat, { data: out, updated_at: at }, { Prefer: "return=representation" });
+        if (!res || !res.length) continue;
+      } else {
+        try { await rest("POST", "vocab_progress", { user_id: auth.user.id, deck: deck, data: out, updated_at: at }, { Prefer: "return=minimal" }); }
+        catch (e) { if (e.status === 409) continue; throw e; }
+      }
+      return { at: at, wrote: true };
+    }
+    throw { code: "unavailable", message: "busy" };
+  }
+  async function pushDeck(id) {
+    var dirtyAt = sm.dirty[id];
+    var r = await casWrite("t-" + id, function (row) {
+      var mg = mergeDeck(id, row);
+      if (mg.localChanged) { saveLocal(); sy.pendingRender = true; }
+      if (!mg.needPush) return null;
+      return Object.assign({}, mg.vals, { m: mg.m });
+    });
+    sy.knownAt[id] = r.at;
+    if (sm.dirty[id] === dirtyAt) delete sm.dirty[id];
+  }
   async function flush() {
     if (!sy.col) return;
     if (sy.busy) { sy.again = true; return; }
     sy.busy = true;
-    var ids = Object.keys(sm.dirty);
+    var ids = Object.keys(sm.dirty).filter(function (id) { return vocabIds().indexOf(id) >= 0; });
+    Object.keys(sm.dirty).forEach(function (id) { if (vocabIds().indexOf(id) < 0) delete sm.dirty[id]; });
     if (ids.length) setSync("on", "同期しています…");
     for (var i = 0; i < ids.length; i++) {
-      var id = ids[i], s = slice(id), at = Date.now();
       try {
-        await sy.col.doc("t-" + id).set({ res: s.res, fc: s.fc, retry: s.retry, srs: s.srs, lg: s.lg, updatedAt: at });
-        sy.knownAt[id] = at; if (sm.dirty[id] && sm.dirty[id] <= at) delete sm.dirty[id];
-        sy.lastOk = at; sy.failed = false;
+        await pushDeck(ids[i]);
+        sy.lastOk = Date.now(); sy.failed = false;
       } catch (e) {
         sy.failed = true;
         if (e && e.code === "invalid_argument") { sy.col = null; setSync("warn", "ログインが切れたため同期を止めました。もう一度ログインしてください"); renderSyncButton(); sy.busy = false; saveSm(); return; }
@@ -1824,30 +1947,33 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     saveSm();
     sy.busy = false;
     if (!sy.failed) showOk();
+    if (sy.pendingRender && !typing()) { sy.pendingRender = false; renderAll(); }
     if (sy.again) { sy.again = false; flush(); }
   }
   function typing() { var a = document.activeElement; return !!(a && a.tagName === "INPUT" && a.value); }
-  function onSnap(snap) {
-    var changed = false, need = false, have = {};
-    snap.docs.forEach(function (d) {
-      var id = d.id.replace(/^t-/, ""); have[id] = true;
-      if (d.metadata.hasPendingWrites || vocabIds().indexOf(id) < 0) return;
-      var b = d.data() || {}, at = b.updatedAt || 0;
+  function onRows(rows) {
+    var changed = false, have = {};
+    (rows || []).forEach(function (row) {
+      var id = String(row.deck).replace(/^t-/, "");
+      if (row.deck === "custom" || vocabIds().indexOf(id) < 0) return;
+      have[id] = true;
+      var at = Number(row.updated_at) || 0;
       if (at === sy.knownAt[id]) return;
-      if (sm.dirty[id] && sm.dirty[id] > at) { need = true; return; }
-      applyRemote(id, b); sy.knownAt[id] = at; sy.last[id] = JSON.stringify(slice(id));
-      delete sm.dirty[id]; changed = true;
+      var mg = mergeDeck(id, row);
+      if (mg.localChanged) changed = true;
+      sy.knownAt[id] = at;
+      if (mg.needPush) sm.dirty[id] = sm.dirty[id] || Date.now(); else delete sm.dirty[id];
     });
-    if (!snap.metadata.fromCache) {
-      if (!sy.seen) {
-        sy.seen = true; clearTimeout(sy.loadTimer);
-        vocabIds().forEach(function (id) { if (!have[id] && sy.last[id] !== JSON.stringify({ res: {}, fc: {}, retry: {} })) { sm.dirty[id] = sm.dirty[id] || Date.now(); } });
-      }
-      sy.lastOk = Date.now();
-      if (!sy.failed) showOk();
+    if (!sy.seen) {
+      sy.seen = true;
+      vocabIds().forEach(function (id) { if (!have[id]) { var sl = slice(id); if (FIELDS.some(function (f) { return Object.keys(sl[f]).length; })) sm.dirty[id] = sm.dirty[id] || Date.now(); } });
     }
-    if (changed) { saveLocal(); saveSm(); if (typing()) sy.pendingRender = true; else renderAll(); }
-    if (need || Object.keys(sm.dirty).length) schedule();
+    sy.lastOk = Date.now();
+    if (!sy.failed) showOk();
+    if (changed) saveLocal();
+    saveSm();
+    if (changed) { if (typing()) sy.pendingRender = true; else renderAll(); }
+    if (Object.keys(sm.dirty).length) schedule();
   }
   // ---- 同期(Supabase の REST API を直接呼ぶ。設定は config.js) ----
   var CFG = window.TANGO_CONFIG || {};
@@ -1881,6 +2007,34 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (body && body.access_token) { setSession(body); return "in"; }
     return "confirm";
   }
+  function appUrl() { return location.origin + location.pathname; }
+  async function sendRecovery(email) {
+    await sbFetch("/auth/v1/recover?redirect_to=" + encodeURIComponent(appUrl()), { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email: email }) });
+  }
+  async function setNewPassword(pw) {
+    var t = await token();
+    if (!t) throw { code: "invalid_argument", message: "not signed in" };
+    await sbFetch("/auth/v1/user", { method: "PUT", headers: { apikey: SB_KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
+  }
+  // メールのリンクから戻ってきたとき(#access_token=…&type=recovery など)を読み取る
+  function takeAuthHash() {
+    var hs = location.hash || "";
+    if (!/access_token=|error_description=|error_code=/.test(hs)) return null;
+    var q = {}; hs.replace(/^#/, "").split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " ")); });
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    return q;
+  }
+  async function useAuthHash(q) {
+    if (q.error || q.error_code || q.error_description) {
+      openNotice("リンクが使えませんでした", /expired|invalid/i.test(q.error_code + " " + q.error_description) ? "メールのリンクの期限が切れているか、すでに使われています。もう一度「パスワードを忘れた」からメールを送ってください。" : "エラー: " + (q.error_description || q.error));
+      return false;
+    }
+    var at = q.access_token, user = null;
+    try { user = await sbFetch("/auth/v1/user", { headers: { apikey: SB_KEY, Authorization: "Bearer " + at } }); } catch (e) { openNotice("ログインできませんでした", "リンクの期限が切れている可能性があります。もう一度お試しください。"); return false; }
+    setSession({ access_token: at, refresh_token: q.refresh_token, expires_at: Number(q.expires_at) || 0, expires_in: Number(q.expires_in) || 3600, user: user });
+    if (q.type === "recovery") openNewPassword(true);
+    return true;
+  }
   async function token() {
     if (!auth) return null;
     if (auth.expires_at - 60 > Date.now() / 1000) return auth.access_token;
@@ -1898,36 +2052,52 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var headers = Object.assign({ apikey: SB_KEY, Authorization: "Bearer " + t, "Content-Type": "application/json" }, extra || {});
     return sbFetch("/rest/v1/" + path, { method: method, headers: headers, body: payload ? JSON.stringify(payload) : undefined });
   }
-  function restCol() {
-    return { doc: function (id) { return { set: async function (b) {
-      await rest("POST", "vocab_progress?on_conflict=user_id,deck",
-        { user_id: auth.user.id, deck: id, data: { res: b.res, fc: b.fc, retry: b.retry, srs: b.srs, lg: b.lg }, updated_at: b.updatedAt },
-        { Prefer: "resolution=merge-duplicates,return=minimal" });
-    } }; } };
-  }
+  function restCol() { return { ok: true }; }
   var pulling = false, customPushing = false;
+  function mergeCustom(row) {
+    var lf = flatCustom(custom), rd = (row && row.data) || {}, rf = flatCustom({ decks: rd.decks || {}, newDecks: rd.newDecks || [] });
+    var rat = row ? (Number(row.updated_at) || 0) : 0;
+    var r = lwwMerge(lf, custom.mt || {}, custom.dirty ? custom.updatedAt : 0, rf, rd.mt || {}, rd.mt ? 0 : rat, false);
+    var localChanged = canon(r.v) !== canon(lf);
+    var needPush = !row ? Object.keys(r.v).length > 0 : (canon(r.v) !== canon(rf) || canon(r.m) !== canon(rd.mt || {}));
+    if (localChanged) {
+      var u = unflatCustom(r.v, custom); custom.decks = u.decks; custom.newDecks = u.newDecks;
+      applyCustom();
+    }
+    custom.mt = r.m; customLastFlat = flatCustom(custom);
+    return { localChanged: localChanged, needPush: needPush, m: r.m };
+  }
   async function pushCustom() {
     if (!sy.col || !auth || customPushing || !custom.dirty) return;
     customPushing = true;
+    var stamp = custom.updatedAt;
     try {
-      var at = custom.updatedAt;
-      await rest("POST", "vocab_progress?on_conflict=user_id,deck",
-        { user_id: auth.user.id, deck: "custom", data: { decks: custom.decks, newDecks: custom.newDecks }, updated_at: at },
-        { Prefer: "resolution=merge-duplicates,return=minimal" });
-      if (custom.updatedAt === at) { custom.dirty = false; saveCustomLocal(); }
+      var redraw = false;
+      await casWrite("custom", function (row) {
+        var mg = mergeCustom(row);
+        if (mg.localChanged) redraw = true;
+        if (!mg.needPush) return null;
+        return { decks: custom.decks, newDecks: custom.newDecks, mt: mg.m };
+      });
+      if (custom.updatedAt === stamp) custom.dirty = false;
+      saveCustomLocal();
+      if (custom.dirty) setTimeout(pushCustom, 800);
+      if (redraw && state.view !== "edit") { if (typing()) sy.pendingRender = true; else renderAll(); }
     } catch (e) { setTimeout(pushCustom, 20000); }
     customPushing = false;
   }
+  var customKnownAt = -1;
   function takeCustomRow(rows) {
     var row = (rows || []).find(function (r) { return r.deck === "custom"; });
-    if (!row) { if (custom.dirty) pushCustom(); return; }
+    if (!row) { if (custom.dirty || Object.keys(custom.decks || {}).length || (custom.newDecks || []).length) { custom.dirty = true; pushCustom(); } return; }
     var at = Number(row.updated_at) || 0;
-    if (custom.dirty && custom.updatedAt > at) { pushCustom(); return; }
-    if (at > (custom.updatedAt || 0)) {
-      custom = { decks: (row.data && row.data.decks) || {}, newDecks: (row.data && row.data.newDecks) || [], updatedAt: at, dirty: false };
-      saveCustomLocal(); applyCustom();
-      if (state.view !== "edit") { if (typing()) sy.pendingRender = true; else renderAll(); }
-    }
+    if (at === customKnownAt && !custom.dirty) return;
+    if (state.view === "edit") { if (custom.dirty) pushCustom(); return; }
+    customKnownAt = at;
+    var mg = mergeCustom(row);
+    saveCustomLocal();
+    if (mg.localChanged) { if (typing()) sy.pendingRender = true; else renderAll(); }
+    if (mg.needPush) { custom.dirty = true; pushCustom(); }
   }
   async function pull() {
     if (!sy.col || pulling) return;
@@ -1935,9 +2105,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     try {
       var rows = await rest("GET", "vocab_progress?select=deck,data,updated_at");
       takeCustomRow(rows);
-      onSnap({ docs: (rows || []).map(function (row) {
-        return { id: row.deck, data: function () { return Object.assign({}, row.data || {}, { updatedAt: Number(row.updated_at) || 0 }); }, metadata: { hasPendingWrites: false, fromCache: false } };
-      }), metadata: { fromCache: false } });
+      onRows(rows || []);
     } catch (e) {
       if (e.code === "invalid_argument") { sy.col = null; setSync("warn", "ログインが切れました。もう一度ログインしてください"); renderSyncButton(); }
       else setSync("warn", "いまは同期できません。記録はこの端末に保存し、つながったら送ります");
@@ -1970,7 +2138,9 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var form = h("form", { class: "dialog", onsubmit: function (ev) { ev.preventDefault(); go("login"); } },
       h("h2", {}, "ログインして同期"),
       h("p", {}, "パソコンとスマホで同じアカウントにログインすると、記録が共有されます。初めての端末では「新規登録」を1回だけ押してください。"),
-      h("label", {}, "メールアドレス", email), h("label", {}, "パスワード(6文字以上)", pass), msg,
+      h("label", {}, "メールアドレス", email), h("label", {}, "パスワード(6文字以上)", pass),
+      h("button", { type: "button", class: "linkbtn", onclick: function () { openForgot(email.value.trim()); } }, "パスワードを忘れた"),
+      msg,
       h("div", { class: "row" },
         h("button", { type: "button", class: "ghost", onclick: closeModal }, "閉じる"),
         h("button", { type: "button", class: "ghost", onclick: function () { if (form.reportValidity()) go("signup"); } }, "新規登録"),
@@ -1978,12 +2148,59 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     document.body.append(h("div", { class: "modal", onclick: function (e) { if (e.target === this) closeModal(); } }, form));
     email.focus();
   }
+  function openNotice(title, text) {
+    closeModal();
+    var box = h("div", { class: "dialog" }, h("h2", {}, title), h("p", {}, text),
+      h("div", { class: "row" }, h("button", { type: "button", class: "primary", onclick: closeModal }, "OK")));
+    document.body.append(h("div", { class: "modal", onclick: function (e) { if (e.target === this) closeModal(); } }, box));
+  }
+  function openForgot(prefill) {
+    closeModal();
+    var email = h("input", { type: "email", autocomplete: "username", required: "required", value: prefill || "" });
+    var msg = h("p", { class: "msg" }), sendBtn;
+    var form = h("form", { class: "dialog", onsubmit: async function (ev) {
+        ev.preventDefault(); if (!email.value.trim()) return;
+        msg.className = "msg"; msg.textContent = "送っています…"; sendBtn.disabled = true;
+        try { await sendRecovery(email.value.trim()); msg.className = "msg ok"; msg.textContent = "再設定用のメールを送りました。メールのリンクをこの端末で開くと、新しいパスワードを決める画面が出ます。届かないときは迷惑メールも確認してください。"; }
+        catch (e) { sendBtn.disabled = false; msg.textContent = e.status === 429 ? "短い時間に何度も送ったため止められています。少し待ってからもう一度どうぞ" : (e.message === "network" ? "ネットにつながっていません" : "エラー: " + e.message); }
+      } },
+      h("h2", {}, "パスワードを再設定"),
+      h("p", {}, "登録したメールアドレスに、新しいパスワードを決めるためのリンクを送ります。"),
+      h("label", {}, "メールアドレス", email), msg,
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "ghost", onclick: openLogin }, "戻る"),
+        sendBtn = h("button", { type: "submit", class: "primary" }, "メールを送る")));
+    document.body.append(h("div", { class: "modal", onclick: function (e) { if (e.target === this) closeModal(); } }, form));
+    email.focus();
+  }
+  function openNewPassword(fromMail) {
+    closeModal();
+    var p1 = h("input", { type: "password", autocomplete: "new-password", required: "required", minlength: "6" });
+    var p2 = h("input", { type: "password", autocomplete: "new-password", required: "required", minlength: "6" });
+    var msg = h("p", { class: "msg" });
+    var form = h("form", { class: "dialog", onsubmit: async function (ev) {
+        ev.preventDefault();
+        if (p1.value !== p2.value) { msg.className = "msg"; msg.textContent = "2つのパスワードが一致しません"; return; }
+        msg.className = "msg"; msg.textContent = "変更しています…";
+        try { await setNewPassword(p1.value); closeModal(); openNotice("パスワードを変更しました", "次からは新しいパスワードでログインしてください。この端末はログインしたままです。"); }
+        catch (e) { msg.textContent = /different from the old/i.test(e.message) ? "今までと同じパスワードは使えません" : /weak|at least/i.test(e.message) ? "パスワードが短すぎるか簡単すぎます" : (e.message === "network" ? "ネットにつながっていません" : "エラー: " + e.message); }
+      } },
+      h("h2", {}, "新しいパスワード"),
+      h("p", {}, fromMail ? "メールのリンクからログインしました。新しいパスワードを決めてください。" : "新しいパスワードを2回入力してください。"),
+      h("label", {}, "新しいパスワード(6文字以上)", p1), h("label", {}, "もう一度", p2), msg,
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "ghost", onclick: closeModal }, fromMail ? "あとで" : "閉じる"),
+        h("button", { type: "submit", class: "primary" }, "変更する")));
+    document.body.append(h("div", { class: "modal" }, form));
+    p1.focus();
+  }
   function openAccount() {
     closeModal();
     var box = h("div", { class: "dialog" },
       h("h2", {}, "アカウント"),
       h("p", {}, (auth && auth.user && auth.user.email) || ""),
       h("p", {}, "ログアウトしても、この端末の記録は消えません。"),
+      h("button", { type: "button", class: "linkbtn", onclick: function () { openNewPassword(false); } }, "パスワードを変更する"),
       h("div", { class: "row" },
         h("button", { type: "button", class: "ghost", onclick: function () {
           auth = null; saveAuth(); sy.col = null; closeModal();
@@ -2007,11 +2224,12 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     vocabIds().forEach(function (id) { sy.last[id] = JSON.stringify(slice(id)); });
     syncReady = true;
     if (!SB_URL || !SB_KEY) { setSync("", "記録はこの端末に保存しています(同期は未設定です)"); return; }
+    if (authHash && authHash.access_token || authHash && (authHash.error || authHash.error_description)) { await useAuthHash(authHash); authHash = null; }
     if (!auth) { setSync("", "記録はこの端末だけに保存しています(ログインすると、ほかの端末と同期されます)"); renderSyncButton(); return; }
     begin();
   }
   // ---- 新しい版の確認(アプリやデータが更新されたら知らせる) ----
-  var APP_VERSION = "2026-12-03e";
+  var APP_VERSION = "2026-12-03f";
   function fingerprint(str) { var h = 0; for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) | 0; } return str.length + ":" + h; }
   function loadedFp(files) {
     // 読み込み済みの TESTS を、ファイルごとの id で区切って指紋にする
@@ -2059,6 +2277,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { try { reg.update(); } catch (e) {} }).catch(function () {}); });
   }
   document.getElementById("voiceBtn").addEventListener("click", openVoice);
+  var authHash = takeAuthHash();
   fromHash();
   if (state.view !== "home") { try { var tid = TESTS[state.tab].id; history.replaceState({ v: "home" }, "", location.pathname + location.search); if (state.view === "study") history.pushState({ v: "deck" }, "", "#d-" + tid); history.pushState({ v: state.view }, "", hashFor()); } catch (e) {} }
   renderAll();
