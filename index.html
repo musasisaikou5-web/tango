@@ -317,14 +317,22 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 
 .cng { background: #e9a99d; }
 .deck b .wc { font-family: var(--f-mono); font-weight: 400; font-size: .72rem; color: var(--muted); margin-left: 8px; }
-.tri { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tri { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .mini { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 6px; align-items: center; font-size: .7rem; color: var(--muted); }
 .mini .ml { font-weight: 700; }
 .mini .mn { grid-column: 2; grid-row: 1; justify-self: end; font-family: var(--f-mono); }
 .mini .mb { grid-column: 1 / -1; display: flex; height: 5px; border-radius: 3px; background: var(--surface); overflow: hidden; border: 1px solid var(--line); }
 .mini .mb i { display: block; height: 100%; }
 .mini.a .g { background: #157a3a; } .mini.a .y { background: #e0a43a; }
-.mini.f .g { background: #1f56c3; } .mini.t .g { background: #8a3ab9; }
+.mini.f .g { background: #1f56c3; } .mini.r .g { background: #0e8a8a; } .mini.t .g { background: #8a3ab9; }
+.mini.r .ml { color: #0e8a8a; }
+.dirseg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+.dirseg button { display: grid; gap: 2px; padding: 10px 8px; background: var(--bg); color: var(--fg); border: 0; text-align: center; }
+.dirseg button + button { border-left: 1px solid var(--line); }
+.dirseg button b { font-size: 1rem; } .dirseg button small { font-size: .74rem; color: var(--muted); font-family: var(--f-mono); }
+.dirseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.dirseg button[aria-pressed="true"] small { color: inherit; opacity: .85; }
+.formseg { margin: 0 0 10px 0; }
 .mini.a .ml { color: #157a3a; } .mini.f .ml { color: #1f56c3; } .mini.t .ml { color: #8a3ab9; }
 .audio-row { display: inline-flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px 10px; vertical-align: top; }
 .updbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px)); z-index: 80; display: flex; gap: 12px; align-items: center; background: #1a1d21; color: #fff; padding: 10px 12px 10px 16px; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: .88rem; max-width: calc(100vw - 32px); }
@@ -580,12 +588,12 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     applyCustom(); pushCustom();
   }
   var KEY = "de-quiz-v1";
-  var state = { view: "home", tab: 0, filter: "all", res: {}, retry: {}, mode: {}, fc: {}, srs: {}, lg: {}, hideLow: true };
+  var state = { view: "home", tab: 0, filter: "all", res: {}, retry: {}, mode: {}, fc: {}, fr: {}, srs: {}, lg: {}, hideLow: true };
   function skip(it) { return !!it.del || (state.hideLow && it.low); }
-  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.res) { state.res = saved.res; state.retry = saved.retry || {}; state.tab = saved.tab || 0; state.mode = saved.mode || {}; state.fc = saved.fc || {}; state.srs = saved.srs || {}; state.lg = saved.lg || {}; if (saved.hideLow === false) state.hideLow = false; } } catch (e) {}
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.res) { state.res = saved.res; state.retry = saved.retry || {}; state.tab = saved.tab || 0; state.mode = saved.mode || {}; state.fc = saved.fc || {}; state.fr = saved.fr || {}; state.srs = saved.srs || {}; state.lg = saved.lg || {}; if (saved.hideLow === false) state.hideLow = false; } } catch (e) {}
   function save() { saveLocal(); syncAfterSave(); }
   applyCustom();
-  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify({ res: state.res, tab: state.tab, retry: state.retry, mode: state.mode, fc: state.fc, srs: state.srs, lg: state.lg, hideLow: state.hideLow })); } catch (e) {} }
+  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify({ res: state.res, tab: state.tab, retry: state.retry, mode: state.mode, fc: state.fc, fr: state.fr, srs: state.srs, lg: state.lg, hideLow: state.hideLow })); } catch (e) {} }
   function retryCount(ti) {
     var p = TESTS[ti].id + "/";
     return Object.keys(state.retry).filter(function (k) { return k.indexOf(p) === 0; }).length;
@@ -843,6 +851,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       var nk = key(ti, si, ii);
       if (state.res[it.old] && !state.res[nk]) { state.res[nk] = state.res[it.old]; moved = true; }
       if (state.fc[it.old] != null && state.fc[nk] == null) { state.fc[nk] = state.fc[it.old]; moved = true; }
+      if (state.fr[it.old] != null && state.fr[nk] == null) { state.fr[nk] = state.fr[it.old]; moved = true; }
     }); }); });
     if (state.tab >= TESTS.length) state.tab = 0;
     if (moved) save();
@@ -852,6 +861,16 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   function inSrs() { return state.view === "study" && modeOf(state.tab) === "srs"; }
   var fcs = { tab: -1, scope: -1, only: false, rev: false, order: [], pos: 0, flip: false, shuffled: false };
   function cleanQ(q) { return q.replace(/[((](冠詞\+単数, 複数形|原形, 完了形|冠詞もつけて[^))]*)[))]/g, "").trim(); }
+  // 「女性(複数形)」「買う(完了形)」のような、変化形を問うカード
+  var FORM_RE = /[(（](複数形|完了形|過去形|過去分詞)[)）]\s*$/;
+  function isForm(it) { return it.type !== "choice" && FORM_RE.test(it.q || ""); }
+  function fcMap(rev) { return (rev == null ? fcs.rev : rev) ? state.fr : state.fc; }
+  function fcSkip(it, rev) { return skip(it) || (rev && srsOpt.fcNoForms && isForm(it)); }
+  function fcCount(ti, rev) {
+    var t = TESTS[ti], m = rev ? state.fr : state.fc, r = { ok: 0, ng: 0, total: 0 };
+    t.sections.forEach(function (s, si) { s.items.forEach(function (it, ii) { if (fcSkip(it, rev)) return; r.total++; var v = m[key(ti, si, ii)]; if (v === 1) r.ok++; else if (v === 0) r.ng++; }); });
+    return r;
+  }
   function cardOf(si, ii) {
     var it = TESTS[state.tab].sections[si].items[ii];
     var de, ja;
@@ -869,8 +888,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     t.sections.forEach(function (s, si) {
       if (fcs.scope >= 0 && fcs.scope !== si) return;
       s.items.forEach(function (it, ii) {
-        if (skip(it)) return;
-        if (fcs.only && state.fc[key(state.tab, si, ii)] === 1) return;
+        if (fcSkip(it, fcs.rev)) return;
+        if (fcs.only && fcMap()[key(state.tab, si, ii)] === 1) return;
         list.push([si, ii]);
       });
     });
@@ -881,7 +900,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var t = TESTS[state.tab], y = 0, n = 0, total = 0;
     t.sections.forEach(function (s, si) {
       if (fcs.scope >= 0 && fcs.scope !== si) return;
-      s.items.forEach(function (it, ii) { if (skip(it)) return; total++; var v = state.fc[key(state.tab, si, ii)]; if (v === 1) y++; else if (v === 0) n++; });
+      s.items.forEach(function (it, ii) { if (fcSkip(it, fcs.rev)) return; total++; var v = fcMap()[key(state.tab, si, ii)]; if (v === 1) y++; else if (v === 0) n++; });
     });
     return { y: y, n: n, total: total };
   }
@@ -1045,7 +1064,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   var MIN = 60000, DAY = 86400000;
   var STEPS = [1 * MIN, 10 * MIN], RELEARN = [10 * MIN];
   var SRS_OPT_KEY = "tango-srs-opt-v1", SRS_DAY_KEY = "tango-srs-day-v1";
-  var srsOpt = { scope: "tab", newPerDay: 20, auto: true, goal: 30, sessionSize: 20 };
+  var srsOpt = { scope: "tab", newPerDay: 20, auto: true, goal: 30, sessionSize: 20, fcRev: false, fcNoForms: true };
   try { Object.assign(srsOpt, JSON.parse(localStorage.getItem(SRS_OPT_KEY) || "{}")); } catch (e) {}
   function saveSrsOpt() { try { localStorage.setItem(SRS_OPT_KEY, JSON.stringify(srsOpt)); } catch (e) {} }
   function dayKey(t) { var d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -1075,7 +1094,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   }
   function isWeak(k) {
     var c = state.srs[k], r = state.res[k];
-    return !!((c && ((c.l || 0) >= 1 || (c.e || 2.5) <= 2.2 || ((c.w || 0) >= 1 && (c.i || 0) < 21))) || (r && r.status === "ng") || state.fc[k] === 0);
+    return !!((c && ((c.l || 0) >= 1 || (c.e || 2.5) <= 2.2 || ((c.w || 0) >= 1 && (c.i || 0) < 21))) || (r && r.status === "ng") || state.fc[k] === 0 || state.fr[k] === 0);
   }
   function weakCount(group) {
     var n = 0;
@@ -1308,32 +1327,43 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   }
   function mark(v) {
     var c = fcs.order[fcs.pos]; if (!c) return;
-    state.fc[key(state.tab, c[0], c[1])] = v; logAct(state.tab, "f"); save();
+    fcMap()[key(state.tab, c[0], c[1])] = v; logAct(state.tab, "f"); save();
     fcs.pos++; fcs.flip = false; renderFc();
   }
   function renderFc() {
     var box = document.getElementById("fc");
     box.textContent = "";
     if (!inFc()) return;
-    if (fcs.tab !== state.tab) { fcs.tab = state.tab; fcs.scope = -1; fcs.only = false; fcs.rev = false; fcs.shuffled = false; buildDeck(); }
+    if (fcs.tab !== state.tab) { fcs.tab = state.tab; fcs.scope = -1; fcs.only = false; fcs.rev = !!srsOpt.fcRev; fcs.shuffled = false; buildDeck(); }
     var t = TESTS[state.tab], st = fcStats();
     var sel = h("select", { "aria-label": "範囲", onchange: function (e) { fcs.scope = +e.target.value; buildDeck(); renderFc(); } },
       h("option", { value: "-1" }, "全部のカード"), t.sections.map(function (s, si) { return h("option", { value: String(si) }, s.title); }));
     sel.value = String(fcs.scope);
-    var isGenus = false;
+    function setDir(rev) { if (fcs.rev === rev) return; fcs.rev = rev; srsOpt.fcRev = rev; saveSrsOpt(); buildDeck(); renderFc(); }
+    var ls = langShort(state.tab), cJ = fcCount(state.tab, false), cR = fcCount(state.tab, true);
+    box.append(h("div", { class: "dirseg", role: "group", "aria-label": "出題の向き" },
+      h("button", { "aria-pressed": fcs.rev ? "false" : "true", onclick: function () { setDir(false); } }, h("b", {}, "和 → " + ls), h("small", {}, "覚えた " + cJ.ok + "/" + cJ.total)),
+      h("button", { "aria-pressed": fcs.rev ? "true" : "false", onclick: function () { setDir(true); } }, h("b", {}, ls + " → 和"), h("small", {}, "覚えた " + cR.ok + "/" + cR.total))));
+    var nForms = 0; t.sections.forEach(function (s) { s.items.forEach(function (it) { if (!skip(it) && isForm(it)) nForms++; }); });
+    if (fcs.rev && nForms) {
+      var setNF = function (v) { if (srsOpt.fcNoForms === v) return; srsOpt.fcNoForms = v; saveSrsOpt(); buildDeck(); renderFc(); };
+      box.append(h("div", { class: "lowseg formseg", role: "group", "aria-label": "複数形・完了形のカード", title: "「女性(複数形)」「買う(完了形)」のように、形を問うカード" },
+        h("span", { class: "lbl" }, "複数形・完了形の " + nForms + "枚"),
+        h("button", { "aria-pressed": srsOpt.fcNoForms ? "true" : "false", onclick: function () { setNF(true); } }, "抜く"),
+        h("button", { "aria-pressed": srsOpt.fcNoForms ? "false" : "true", onclick: function () { setNF(false); } }, "入れる")));
+    }
     box.append(h("div", { class: "fc-opts" }, sel,
       h("button", { class: "pill", "aria-pressed": fcs.only ? "true" : "false", onclick: function () { fcs.only = !fcs.only; buildDeck(); renderFc(); } }, "まだのカードだけ"),
       h("button", { class: "pill", "aria-pressed": fcs.shuffled ? "true" : "false", onclick: function () { fcs.shuffled = !fcs.shuffled; buildDeck(); renderFc(); } }, "シャッフル"),
-      isGenus ? null : h("button", { class: "pill", "aria-pressed": fcs.rev ? "true" : "false", onclick: function () { fcs.rev = !fcs.rev; fcs.flip = false; renderFc(); } }, fcs.rev ? langShort(state.tab) + " → 和" : "和 → " + langShort(state.tab)),
       h("button", { class: "reset", onclick: function () {
-        t.sections.forEach(function (s, si) { if (fcs.scope >= 0 && fcs.scope !== si) return; s.items.forEach(function (it, ii) { delete state.fc[key(state.tab, si, ii)]; }); });
+        var mm = fcMap(); t.sections.forEach(function (s, si) { if (fcs.scope >= 0 && fcs.scope !== si) return; s.items.forEach(function (it, ii) { delete mm[key(state.tab, si, ii)]; }); });
         save(); buildDeck(); renderFc();
-      } }, "覚えた記録を消す")));
+      } }, (fcs.rev ? ls + "→和" : "和→" + ls) + " の記録を消す")));
     var bar = h("div", { class: "bar", style: "margin-top:12px" }, h("div", { class: "b-ok", style: "width:" + (st.y / st.total * 100) + "%" }), h("div", { class: "b-ng", style: "width:" + (st.n / st.total * 100) + "%" }));
     box.append(bar);
     if (fcs.pos >= fcs.order.length) {
       var y = 0, n = 0;
-      fcs.order.forEach(function (c) { var v = state.fc[key(state.tab, c[0], c[1])]; if (v === 1) y++; else n++; });
+      fcs.order.forEach(function (c) { var v = fcMap()[key(state.tab, c[0], c[1])]; if (v === 1) y++; else n++; });
       box.append(h("div", { class: "fc-done" },
         fcs.order.length ? h("p", {}, "このセット " + fcs.order.length + "枚が終わりました。覚えた " + y + "枚 / まだ " + n + "枚") : h("p", {}, "この範囲のカードは全部「覚えた」になっています。"),
         h("div", { class: "row" },
@@ -1341,7 +1371,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
           h("button", { class: "pill", onclick: function () { fcs.only = false; buildDeck(); renderFc(); } }, "最初から全部"))));
       return;
     }
-    var c = fcs.order[fcs.pos], cd = cardOf(c[0], c[1]), v = state.fc[key(state.tab, c[0], c[1])];
+    var c = fcs.order[fcs.pos], cd = cardOf(c[0], c[1]), v = fcMap()[key(state.tab, c[0], c[1])];
     box.append(h("div", { class: "fc-meta" },
       h("span", {}, h("i", {}, (fcs.pos + 1) + " / " + fcs.order.length), "  ·  ", t.sections[c[0]].title, "  ",
         v === 1 ? h("span", { class: "mk y" }, "覚えた") : (v === 0 ? h("span", { class: "mk n" }, "まだ") : null)),
@@ -1412,10 +1442,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     return { total: pool.length, n: n, due: q.learn.length + q.rev.length, news: q.newsAll };
   }
   function deckProg(ti) {
-    var t = TESTS[ti], fc = { ok: 0, ng: 0, total: 0 };
-    t.sections.forEach(function (s, si) { s.items.forEach(function (it, ii) { if (skip(it)) return; fc.total++; var v = state.fc[key(ti, si, ii)]; if (v === 1) fc.ok++; else if (v === 0) fc.ng++; }); });
     var c = counts(ti);
-    return { fc: fc, test: { ok: c.ok, ng: c.ng, total: c.total } };
+    return { fc: fcCount(ti, false), fr: fcCount(ti, true), test: { ok: c.ok, ng: c.ng, total: c.total } };
   }
   function miniBar(label, ok, mid, total, cls) {
     var p = function (v) { return total ? (v / total * 100) + "%" : "0"; };
@@ -1498,7 +1526,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
         h("span", { class: d.due ? "due" : "due zero" }, d.due ? "復習 " + d.due : "復習なし"),
         h("span", { class: "tri" },
           miniBar("Anki", learned, d.n[1], d.total, "a"),
-          miniBar("カード", pg.fc.ok, 0, pg.fc.total, "f"),
+          miniBar("和" + langShort(ti), pg.fc.ok, 0, pg.fc.total, "f"),
+          miniBar(langShort(ti) + "和", pg.fr.ok, 0, pg.fr.total, "r"),
           miniBar("テスト", pg.test.ok, 0, pg.test.total, "t"))));
     });
     box.append(list);
@@ -1515,11 +1544,10 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     box.append(h("div", { class: "deck-layout" }, side, main));
     side.append(h("div", { class: "deck-h" }, h("h2", {}, t.title),
       h("p", {}, d.total + "語 · 覚えた " + (d.n[2] + d.n[3]) + " · 学習中 " + d.n[1] + " · 未学習 " + d.n[0])));
-    var fcAll = 0, fcOk = 0, c = counts(ti);
-    t.sections.forEach(function (s, si) { s.items.forEach(function (it, ii) { if (skip(it)) return; fcAll++; if (state.fc[key(ti, si, ii)] === 1) fcOk++; }); });
+    var c = counts(ti), fJ = fcCount(ti, false), fR = fcCount(ti, true), lsd = langShort(ti);
     side.append(h("div", { class: "tiles" },
       h("button", { class: "tile", onclick: function () { srsOpt.scope = "tab"; saveSrsOpt(); go("study", ti, "srs"); } }, h("span", { class: "ic" }, "🧠"), h("b", {}, "Anki"), h("small", {}, d.due ? "復習 " + d.due + "枚" : "新規 " + Math.min(d.news, srsOpt.newPerDay) + "枚")),
-      h("button", { class: "tile", onclick: function () { go("study", ti, "fc"); } }, h("span", { class: "ic" }, "🃏"), h("b", {}, "フラッシュカード"), h("small", {}, "覚えた " + fcOk + "/" + fcAll)),
+      h("button", { class: "tile", onclick: function () { go("study", ti, "fc"); } }, h("span", { class: "ic" }, "🃏"), h("b", {}, "フラッシュカード"), h("small", {}, "和→" + lsd + " " + fJ.ok + "/" + fJ.total + " · " + lsd + "→和 " + fR.ok + "/" + fR.total)),
       h("button", { class: "tile", onclick: function () { go("study", ti, "test"); } }, h("span", { class: "ic" }, "✏️"), h("b", {}, "テスト"), h("small", {}, "正解 " + c.ok + "/" + c.total))));
     side.append(h("button", { class: "edit-link", type: "button", onclick: function () { edState = null; edFrom = "deck"; go("edit", ti); } }, "🖊 カードを編集・追加"));
     // 収録単語
@@ -1589,7 +1617,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       h("div", { class: "stat-tile" }, h("small", {}, "今日の復習回数"), h("b", {}, String(todayN))),
       h("div", { class: "stat-tile" }, h("small", {}, "連続学習日数"), h("b", {}, String(streak), h("i", {}, " 日"))),
       h("div", { class: "stat-tile" }, h("small", {}, "Anki 正解率(30日、難しい以上)"), h("b", {}, n30 ? Math.round(ok30 / n30 * 100) + "%" : "—")),
-      (function () { var a = 0, b = 0; decks.forEach(function (x) { var q = deckProg(x.ti).fc; a += q.ok; b += q.total; }); return h("div", { class: "stat-tile" }, h("small", {}, "フラッシュカード 覚えた"), h("b", {}, String(a), h("i", {}, " / " + b))); })(),
+      (function () { var a = 0, b = 0; decks.forEach(function (x) { var q = deckProg(x.ti).fc; a += q.ok; b += q.total; }); return h("div", { class: "stat-tile" }, h("small", {}, "カード 和→" + langShort(decks[0] ? decks[0].ti : 0) + " 覚えた"), h("b", {}, String(a), h("i", {}, " / " + b))); })(),
+      (function () { var a = 0, b = 0; decks.forEach(function (x) { var q = deckProg(x.ti).fr; a += q.ok; b += q.total; }); return h("div", { class: "stat-tile" }, h("small", {}, "カード " + langShort(decks[0] ? decks[0].ti : 0) + "→和 覚えた"), h("b", {}, String(a), h("i", {}, " / " + b))); })(),
       (function () { var a = 0, b = 0; decks.forEach(function (x) { var q = deckProg(x.ti).test; a += q.ok; b += q.total; }); return h("div", { class: "stat-tile" }, h("small", {}, "テスト 正解"), h("b", {}, String(a), h("i", {}, " / " + b))); })()));
     var legend = h("div", { class: "legend" }, ["未学習", "学習中", "復習中", "定着"].map(function (l, i) { return h("span", {}, h("i", { class: "c" + i }), l + " " + tot[i]); }));
     var pctOf = function (v, t) { return t ? (v / t * 100) + "%" : "0"; };
@@ -1597,20 +1626,21 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       h("div", { class: "hbar", role: "img", "aria-label": "未学習 " + tot[0] + "、学習中 " + tot[1] + "、復習中 " + tot[2] + "、定着 " + tot[3] }, [3, 2, 1, 0].map(function (i) { return h("i", { class: "c" + i, style: "width:" + pctOf(tot[i], all) }); }))));
     var rows = h("div", { class: "hrows" }), noteP = h("p", { class: "note" }), legBox = h("div", { class: "legend" });
     var progs = {}; decks.forEach(function (x) { progs[x.ti] = deckProg(x.ti); });
+    var lsS = langShort(decks[0] ? decks[0].ti : state.tab);
     function drawRows() {
       rows.textContent = ""; legBox.textContent = "";
       if (statMode === "srs") { noteP.textContent = "右の数字は Anki で覚えた語(復習中+定着)の割合。タップでその課へ"; ["学習中", "復習中", "定着"].forEach(function (l, i) { legBox.append(h("span", {}, h("i", { class: "c" + (i + 1) }), l)); }); }
-      else if (statMode === "fc") { noteP.textContent = "右の数字はフラッシュカードで「覚えた」にした割合"; legBox.append(h("span", {}, h("i", { class: "c3" }), "覚えた"), h("span", {}, h("i", { class: "cng" }), "まだ")); }
+      else if (statMode === "fc" || statMode === "fr") { noteP.textContent = "右の数字はフラッシュカード(" + (statMode === "fc" ? "和→" + lsS : lsS + "→和") + ")で「覚えた」にした割合"; legBox.append(h("span", {}, h("i", { class: "c3" }), "覚えた"), h("span", {}, h("i", { class: "cng" }), "まだ")); }
       else { noteP.textContent = "右の数字はテストで正解した割合"; legBox.append(h("span", {}, h("i", { class: "c3" }), "正解"), h("span", {}, h("i", { class: "cng" }), "不正解")); }
       decks.forEach(function (x) {
         var d = x.d, pg = progs[x.ti], bar, pc, tt;
         if (statMode === "srs") { pc = d.total ? Math.round((d.n[2] + d.n[3]) / d.total * 100) : 0; bar = [3, 2, 1].map(function (i) { return h("i", { class: "c" + i, style: "width:" + pctOf(d.n[i], d.total) }); }); tt = "覚えた " + (d.n[2] + d.n[3]) + " / " + d.total; }
-        else { var q = statMode === "fc" ? pg.fc : pg.test; pc = q.total ? Math.round(q.ok / q.total * 100) : 0; bar = [h("i", { class: "c3", style: "width:" + pctOf(q.ok, q.total) }), h("i", { class: "cng", style: "width:" + pctOf(q.ng, q.total) })]; tt = q.ok + " / " + q.total; }
+        else { var q = statMode === "fc" ? pg.fc : statMode === "fr" ? pg.fr : pg.test; pc = q.total ? Math.round(q.ok / q.total * 100) : 0; bar = [h("i", { class: "c3", style: "width:" + pctOf(q.ok, q.total) }), h("i", { class: "cng", style: "width:" + pctOf(q.ng, q.total) })]; tt = q.ok + " / " + q.total; }
         rows.append(h("button", { class: "hrow", title: x.t.title + ": " + tt, onclick: function () { go("deck", x.ti); } },
           h("span", {}, x.t.title), h("span", { class: "hbar" }, bar), h("span", { class: "pct" }, pc + "%")));
       });
     }
-    var modeChips = h("div", { class: "chips", style: "margin-bottom:8px" }, [["srs", "Anki"], ["fc", "フラッシュカード"], ["test", "テスト"]].map(function (m) {
+    var modeChips = h("div", { class: "chips", style: "margin-bottom:8px" }, [["srs", "Anki"], ["fc", "カード 和→" + lsS], ["fr", "カード " + lsS + "→和"], ["test", "テスト"]].map(function (m) {
       return h("button", { "aria-pressed": statMode === m[0] ? "true" : "false", onclick: function (e) { statMode = m[0]; Array.prototype.forEach.call(modeChips.children, function (b) { b.setAttribute("aria-pressed", b === e.currentTarget ? "true" : "false"); }); drawRows(); } }, m[1]);
     }));
     drawRows();
@@ -1808,7 +1838,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   try { var smv = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); if (smv && smv.dirty) { sm = smv; sm.mt = sm.mt || {}; } } catch (e) {}
   function saveSm() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sm)); } catch (e) {} }
   var sy = { col: null, seen: false, busy: false, again: false, timer: null, knownAt: {}, last: {}, lastObj: {}, lastOk: 0, failed: false, pendingRender: false };
-  var FIELDS = ["res", "fc", "retry", "srs", "lg"];
+  var FIELDS = ["res", "fc", "fr", "retry", "srs", "lg"];
   var TOMB_TTL = 120 * 86400000;
   function vocabIds() { return TESTS.map(function (t) { return t.id; }); }
   function canon(v) {
@@ -1817,7 +1847,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(v[k]); }).join(",") + "}";
   }
   function slice(tid) {
-    var out = { res: {}, fc: {}, retry: {}, srs: {}, lg: {} }, pre = tid + "/";
+    var out = { res: {}, fc: {}, fr: {}, retry: {}, srs: {}, lg: {} }, pre = tid + "/";
     FIELDS.forEach(function (f) { Object.keys(state[f]).sort().forEach(function (k) { if (k.indexOf(pre) === 0) out[f][k.slice(pre.length).replace("/", "_")] = state[f][k]; }); });
     return out;
   }
@@ -2229,7 +2259,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     begin();
   }
   // ---- 新しい版の確認(アプリやデータが更新されたら知らせる) ----
-  var APP_VERSION = "2026-12-03f";
+  var APP_VERSION = "2026-12-03g";
   function fingerprint(str) { var h = 0; for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) | 0; } return str.length + ":" + h; }
   function loadedFp(files) {
     // 読み込み済みの TESTS を、ファイルごとの id で区切って指紋にする
