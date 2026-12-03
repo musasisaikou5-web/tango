@@ -366,6 +366,37 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 .ed-save .primary { background: var(--accent); color: var(--accent-ink); }
 @media (max-width: 480px) { .efields { grid-template-columns: 1fr; } }
 @media (min-width: 960px) { body[data-view="edit"] .wrap { max-width: 64rem; } }
+
+.goal-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; margin-top: 6px; background: var(--bg); }
+.goal-top { display: flex; gap: 14px; align-items: center; }
+.ring { position: relative; width: 84px; height: 84px; flex: none; }
+.ring-t { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1; }
+.ring-t b { font-family: var(--f-mono); font-size: 1.35rem; } .ring-t small { font-size: .7rem; color: var(--muted); }
+.goal-txt p { margin: 0; } .streak { font-size: 1.15rem; font-weight: 700; }
+.goal-set { font-size: .78rem; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; margin-top: 4px; }
+.goal-set select { font: inherit; font-size: .8rem; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); }
+.heat { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; justify-content: start; }
+.heat i { display: block; width: 11px; height: 11px; border-radius: 2px; background: var(--surface); border: 1px solid var(--line); }
+.heat .h1 { background: #b9d0f5; border-color: #b9d0f5; } .heat .h2 { background: #5b8be0; border-color: #5b8be0; } .heat .h3 { background: #157a3a; border-color: #157a3a; }
+.quick { width: 100%; padding: 12px; font-size: 1rem; }
+.weak-card { margin-top: 10px; width: 100%; text-align: left; display: grid; gap: 2px; padding: 12px 14px; border: 1px solid #e7b3a9; background: var(--surface); border-radius: 12px; color: var(--fg); }
+.weak-card b { color: #c0331f; }
+.ses-bar { display: flex; align-items: center; gap: 10px; font-size: .82rem; color: var(--muted); margin: 6px 0 -4px; }
+.ses-track { flex: 1; height: 6px; border-radius: 3px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.ses-track i { display: block; height: 100%; background: var(--accent); }
+.ses-done .big { font-size: 1.4rem; font-weight: 700; }
+.undo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.undo-row .pill { padding: 8px 14px; }
+.undo-row .pill:disabled { opacity: .45; }
+.swipe-hint { font-size: .72rem; color: var(--muted); }
+@media (hover: hover) and (pointer: fine) { .swipe-hint { display: none; } }
+@media (hover: none) { .kbd-hint { display: none; } }
+.card { transition: transform .15s ease; touch-action: pan-y; }
+.gs-in { font: inherit; font-size: .95rem; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); width: 100%; margin: 6px 0 0; }
+.gs-res { display: grid; gap: 4px; margin: 6px 0 4px; }
+.gs-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); }
+.gs-de { font-family: var(--f-de); font-weight: 600; overflow-wrap: anywhere; } .gs-ja { font-size: .85rem; overflow-wrap: anywhere; } .gs-deck { font-size: .7rem; color: var(--muted); white-space: nowrap; }
+@media (max-width: 480px) { .gs-row { grid-template-columns: minmax(0, 1fr) auto; } .gs-ja { grid-column: 1; grid-row: 2; } .gs-deck { grid-row: 1 / span 2; } }
 .modal { position: fixed; inset: 0; z-index: 60; background: rgba(15,20,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog { width: min(100%, 380px); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.25); display: grid; gap: 10px; }
 .dialog h2 { margin: 0; font-size: 1.15rem; }
@@ -641,7 +672,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var row = h("li", { class: "item" + (r ? " " + r.status : "") });
     function redo() { row.replaceWith(renderItem(ti, si, ii)); refresh(); }
     function record(status, given) {
-      state.res[k] = { status: status, given: given }; save(); redo();
+      state.res[k] = { status: status, given: given }; logAct(ti, "t"); save(); redo();
       if (srsOpt.auto && isVocab(ti)) {
         var say = item.type === "choice" && /^___/.test(item.q) ? item.q.replace(/^___\s*/, item.ans[0] + " ").replace(/[((].*$/, "") : item.ans[0];
         speak(say, langOf(ti));
@@ -977,7 +1008,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   var MIN = 60000, DAY = 86400000;
   var STEPS = [1 * MIN, 10 * MIN], RELEARN = [10 * MIN];
   var SRS_OPT_KEY = "tango-srs-opt-v1", SRS_DAY_KEY = "tango-srs-day-v1";
-  var srsOpt = { scope: "tab", newPerDay: 20, auto: true };
+  var srsOpt = { scope: "tab", newPerDay: 20, auto: true, goal: 30, sessionSize: 20 };
   try { Object.assign(srsOpt, JSON.parse(localStorage.getItem(SRS_OPT_KEY) || "{}")); } catch (e) {}
   function saveSrsOpt() { try { localStorage.setItem(SRS_OPT_KEY, JSON.stringify(srsOpt)); } catch (e) {} }
   function dayKey(t) { var d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -987,6 +1018,43 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   try { var sdv = JSON.parse(localStorage.getItem(SRS_DAY_KEY) || "null"); if (sdv && sdv.day === today()) srsDay = sdv; } catch (e) {}
   function saveSrsDay() { if (srsDay.day !== today()) srsDay = { day: today(), newDone: 0, extra: 0 }; try { localStorage.setItem(SRS_DAY_KEY, JSON.stringify(srsDay)); } catch (e) {} }
   if (!state.srs) state.srs = {};
+  function logAct(ti, f) {
+    var lk = TESTS[ti].id + "/" + dayKey(Date.now()), L = Object.assign({ n: 0, ok: 0, nw: 0 }, state.lg[lk] || {});
+    L[f] = (L[f] || 0) + 1; state.lg[lk] = L;
+  }
+  function actByDay() {
+    var by = {};
+    Object.keys(state.lg).forEach(function (k) { var day = k.slice(k.indexOf("/") + 1), L = state.lg[k]; by[day] = (by[day] || 0) + (L.n || 0) + (L.f || 0) + (L.t || 0); });
+    return by;
+  }
+  function streakInfo() {
+    var by = actByDay(), sod = startOfDay(Date.now()), cur = 0, best = 0, run = 0;
+    var today = by[dayKey(sod + 12 * 3600000)] || 0;
+    for (var i = 0; i < 800; i++) { var v = by[dayKey(sod - i * DAY + 12 * 3600000)] || 0; if (v) cur++; else if (i > 0) break; }
+    var days = Object.keys(by).filter(function (d) { return by[d] > 0; }).sort();
+    var prev = null;
+    days.forEach(function (d) { var t = new Date(d + "T12:00:00").getTime(); run = prev && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; prev = t; if (run > best) best = run; });
+    return { today: today, cur: cur, best: Math.max(best, cur), by: by };
+  }
+  function isWeak(k) {
+    var c = state.srs[k], r = state.res[k];
+    return !!((c && ((c.l || 0) >= 1 || (c.e || 2.5) <= 2.2 || ((c.w || 0) >= 1 && (c.i || 0) < 21))) || (r && r.status === "ng") || state.fc[k] === 0);
+  }
+  function weakCount(group) {
+    var n = 0;
+    TESTS.forEach(function (t, ti) { if (groupOf(t) !== group) return; t.sections.forEach(function (sec, si) { sec.items.forEach(function (it, ii) { if (it.type !== "choice" && !skip(it) && isWeak(key(ti, si, ii))) n++; }); }); });
+    return n;
+  }
+  function addSwipe(el, onLeft, onRight) {
+    var x0 = null, y0 = 0, moved = false;
+    el.addEventListener("touchstart", function (e) { var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; moved = false; }, { passive: true });
+    el.addEventListener("touchmove", function (e) { if (x0 === null) return; var dx = e.touches[0].clientX - x0; if (Math.abs(dx) > 12) { moved = true; el.style.transform = "translateX(" + Math.max(-80, Math.min(80, dx)) / 2 + "px)"; } }, { passive: true });
+    el.addEventListener("touchend", function (e) {
+      el.style.transform = ""; if (x0 === null) return;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 60) { el.dataset.swiped = "1"; setTimeout(function () { delete el.dataset.swiped; }, 350); if (dx < 0 && onLeft) onLeft(); else if (dx > 0 && onRight) onRight(); }
+    });
+  }
   function srsPool(scope, tab) {
     if (scope == null) scope = srsOpt.scope; if (tab == null) tab = state.tab;
     var out = [], g = groupOf(TESTS[tab]);
@@ -994,7 +1062,9 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       if (scope === "tab" ? ti !== tab : groupOf(t) !== g) return;
       t.sections.forEach(function (sec, si) { sec.items.forEach(function (it, ii) {
         if (it.type === "choice" || skip(it)) return;
-        out.push({ ti: ti, si: si, ii: ii, k: key(ti, si, ii) });
+        var kk = key(ti, si, ii);
+        if (scope === "weak" && !isWeak(kk)) return;
+        out.push({ ti: ti, si: si, ii: ii, k: kk });
       }); });
     });
     return out;
@@ -1002,7 +1072,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   function graduate(c, ivl, now) { c.s = "r"; c.i = ivl; c.p = 0; delete c.x; c.d = startOfDay(now) + ivl * DAY; }
   function srsSched(old, g, now) {
     var c = old ? Object.assign({}, old) : { s: "n", e: 2.5, i: 0, p: 0, l: 0, r: 0, f: now };
-    c.r = (c.r || 0) + 1;
+    c.r = (c.r || 0) + 1; c.t = now; if (g === 1) c.w = (c.w || 0) + 1;
     if (c.s === "n" || c.s === "l") {
       var steps = c.x ? RELEARN : STEPS;
       if (g === 1) { c.s = "l"; c.p = 0; c.d = now + steps[0]; }
@@ -1030,6 +1100,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   var srsS = { cur: null, flip: false, tab: -1, scope: "" }, srsHist = [];
   function srsUndo() {
     var hst = srsHist.pop(); if (!hst) return;
+    if (srsS.session && srsS.session.done > 0) srsS.session.done--;
     if (hst.old) state.srs[hst.x.k] = hst.old; else delete state.srs[hst.x.k];
     if (hst.oldL) state.lg[hst.lk] = hst.oldL; else delete state.lg[hst.lk];
     srsS.cur = Object.assign({}, hst.x, { c: state.srs[hst.x.k] }); srsS.flip = false; srsS.undone = true;
@@ -1037,8 +1108,16 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   }
   function srsQueue(scope, tab) {
     var now = Date.now(), eod = startOfDay(now) + DAY, pool = srsPool(scope, tab), learn = [], rev = [], news = [], ahead = [];
+    var weak = (scope == null ? srsOpt.scope : scope) === "weak", sod0 = startOfDay(now);
     pool.forEach(function (x) {
       var c = state.srs[x.k];
+      if (weak) {
+        if (!c) { rev.push(x); x.c = { d: 0 }; return; }
+        x.c = c;
+        if (c.s === "l") { if (c.d <= now) learn.push(x); else if (c.d < eod) ahead.push(x); return; }
+        if (!(c.t >= sod0)) rev.push(x);
+        return;
+      }
       if (!c) { news.push(x); return; }
       x.c = c;
       if (c.s === "l") { if (c.d <= now) learn.push(x); else if (c.d < eod) ahead.push(x); }
@@ -1049,8 +1128,9 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     Object.keys(state.srs).forEach(function (k) { if ((state.srs[k].f || 0) >= sod) newDone++; });
     srsDay.newDone = newDone;
     var newLeft = Math.max(0, srsOpt.newPerDay + (srsDay.extra || 0) - newDone);
-    learn.sort(function (a, b) { return a.c.d - b.c.d; }); rev.sort(function (a, b) { return a.c.d - b.c.d; }); ahead.sort(function (a, b) { return a.c.d - b.c.d; });
-    return { learn: learn, rev: rev, news: news.slice(0, newLeft), newsAll: news.length, ahead: ahead, now: now };
+    learn.sort(function (a, b) { return a.c.d - b.c.d; });
+    if (weak) rev.sort(function (a, b) { return ((a.c.e || 2.5) - (b.c.e || 2.5)) || ((b.c.l || 0) - (a.c.l || 0)); }); else rev.sort(function (a, b) { return a.c.d - b.c.d; }); ahead.sort(function (a, b) { return a.c.d - b.c.d; });
+    return { learn: learn, rev: rev, news: weak ? [] : news.slice(0, newLeft), newsAll: weak ? 0 : news.length, ahead: ahead, now: now, weak: weak };
   }
   function srsPick(q) {
     if (q.learn.length) return q.learn[0];
@@ -1066,8 +1146,9 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var old = state.srs[x.k], lk = TESTS[x.ti].id + "/" + dayKey(Date.now()), L = state.lg[lk] || { n: 0, ok: 0, nw: 0 };
     srsHist.push({ x: { ti: x.ti, si: x.si, ii: x.ii, k: x.k }, old: old ? Object.assign({}, old) : null, lk: lk, oldL: state.lg[lk] ? Object.assign({}, state.lg[lk]) : null });
     if (srsHist.length > 50) srsHist.shift();
-    L = { n: L.n + 1, ok: L.ok + (g >= 2 ? 1 : 0), nw: L.nw + (old ? 0 : 1) }; state.lg[lk] = L;
+    L = Object.assign({}, L, { n: (L.n || 0) + 1, ok: (L.ok || 0) + (g >= 2 ? 1 : 0), nw: (L.nw || 0) + (old ? 0 : 1) }); state.lg[lk] = L;
     state.srs[x.k] = srsSched(old, g, Date.now());
+    if (srsS.session) { srsS.session.done++; if (g >= 2) srsS.session.ok++; }
     srsS.cur = null; srsS.flip = false;
     save(); renderSrs();
   }
@@ -1078,7 +1159,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (srsS.tab !== state.tab || srsS.scope !== srsOpt.scope) { srsS.tab = state.tab; srsS.scope = srsOpt.scope; srsS.cur = null; srsS.flip = false; srsHist = []; }
     var gname = groupOf(TESTS[state.tab]);
     var scopeSel = h("select", { "aria-label": "範囲", onchange: function (e) { srsOpt.scope = e.target.value; saveSrsOpt(); renderSrs(); } },
-      h("option", { value: "tab" }, "この課だけ(" + TESTS[state.tab].title.split(" · ")[0] + ")"), h("option", { value: "group" }, gname + "ぜんぶ"));
+      h("option", { value: "tab" }, "この課だけ(" + TESTS[state.tab].title.split(" · ")[0] + ")"), h("option", { value: "group" }, gname + "ぜんぶ"), h("option", { value: "weak" }, "苦手な単語(" + gname + ")"));
     scopeSel.value = srsOpt.scope;
     var newSel = h("select", { "aria-label": "1日の新規カード", onchange: function (e) { srsOpt.newPerDay = +e.target.value; saveSrsOpt(); renderSrs(); } },
       [5, 10, 20, 30, 50, 100].map(function (n) { return h("option", { value: String(n) }, "新規 " + n + "枚/日"); }));
@@ -1087,7 +1168,22 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var q = srsQueue();
     if (srsS.undone) srsS.undone = false;
     else if (!srsS.cur || (state.srs[srsS.cur.k] && srsS.cur.c !== state.srs[srsS.cur.k] && !srsS.flip)) srsS.cur = srsPick(q);
-    if (srsHist.length) box.append(h("div", { class: "undo-row" }, h("button", { class: "pill", type: "button", title: "直前の評価を取り消して、1枚前のカードに戻ります(キーボード: Z)", onclick: srsUndo }, "↶ 1枚前に戻る")));
+    var ses = srsS.session;
+    if (ses) {
+      var pct = Math.min(100, ses.done / ses.target * 100);
+      box.append(h("div", { class: "ses-bar", "aria-label": "セッションの進み具合" }, h("span", {}, "5分学習 " + Math.min(ses.done, ses.target) + " / " + ses.target), h("span", { class: "ses-track" }, h("i", { style: "width:" + pct + "%" }))));
+      if (ses.done >= ses.target) {
+        var mins = Math.max(1, Math.round((Date.now() - ses.t0) / 60000)), si0 = streakInfo();
+        box.append(h("div", { class: "fc-done ses-done" },
+          h("p", { class: "big" }, "🎉 1セット完了!"),
+          h("p", {}, ses.target + "枚 · 正解 " + Math.round(ses.ok / ses.target * 100) + "% · 約" + mins + "分"),
+          h("p", { class: "small" }, "今日 " + si0.today + " / 目標 " + srsOpt.goal + "枚 · 🔥 " + si0.cur + "日連続"),
+          h("div", { class: "row" },
+            h("button", { class: "btn", onclick: function () { srsS.session = { target: srsOpt.sessionSize, done: 0, ok: 0, t0: Date.now() }; srsHist = []; renderSrs(); } }, "もう1セット"),
+            h("button", { class: "pill", onclick: function () { srsS.session = null; go("home"); } }, "ホームへ"))));
+        return;
+      }
+    }
     var cur = srsS.cur;
     var learnN = q.learn.length + q.ahead.length;
     var kind = cur ? (!state.srs[cur.k] ? "n" : state.srs[cur.k].s === "l" ? "l" : "r") : "";
@@ -1101,7 +1197,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       var tomorrow = 0, eod2 = startOfDay(Date.now()) + 2 * DAY;
       srsPool().forEach(function (x) { var c = state.srs[x.k]; if (c && c.d < eod2) tomorrow++; });
       box.append(h("div", { class: "fc-done" },
-        h("p", {}, q.newsAll ? "今日の分はおわりです。おつかれさまでした。" : "この範囲のカードは全部学習済みです。"),
+        h("p", {}, q.weak ? "苦手な単語の練習はおわりです。よくがんばりました!" : q.newsAll ? "今日の分はおわりです。おつかれさまでした。" : "この範囲のカードは全部学習済みです。"),
         h("p", { class: "small" }, "明日までに復習するカード: " + tomorrow + "枚" + (q.ahead.length ? "(学習中のカードは数分後にまた出ます)" : "")),
         h("div", { class: "row" },
           q.newsAll ? h("button", { class: "btn", onclick: function () { srsDay.extra = (srsDay.extra || 0) + 10; saveSrsDay(); renderSrs(); } }, "新規をあと10枚") : null,
@@ -1111,7 +1207,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var t = TESTS[cur.ti], it = t.sections[cur.si].items[cur.ii], lang = langOf(cur.ti);
     var front = cleanQ(it.q), back = it.show || it.ans[0];
     box.append(h("div", { class: "fc-meta" }, h("span", {}, t.title.split(" · ")[0] + "  ·  " + t.sections[cur.si].title), h("span", {}, kind === "n" ? "新しいカード" : kind === "l" ? "学習中" : "復習")));
-    var card = h("div", { class: "card" + (srsS.flip ? " back" : ""), role: "button", tabindex: "0", title: srsS.flip ? "タップで問題に戻る" : "タップで答えを見る", onclick: function () { if (srsS.flip) srsUnflip(); else srsFlip(); } },
+    var card = h("div", { class: "card" + (srsS.flip ? " back" : ""), role: "button", tabindex: "0", title: srsS.flip ? "タップで問題に戻る" : "タップで答えを見る", onclick: function () { if (this.dataset.swiped) return; if (srsS.flip) srsUnflip(); else srsFlip(); } },
       h("span", { class: "side" }, srsS.flip ? "答え" : "問題"),
       h("span", { class: "front-t" }, front),
       srsS.flip ? [h("span", { class: "ans-row" }, h("span", { class: "ans-t" }, back), speakBtn(back, lang)), exBlock(it, lang), it.exp ? h("span", { class: "exp-t" }, it.exp) : null, h("span", { class: "hint" }, "タップで問題に戻る")]
@@ -1123,8 +1219,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       box.append(h("div", { class: "srs-grade" }, [[1, "もう一度"], [2, "難しい"], [3, "正解"], [4, "簡単"]].map(function (gg) {
         return h("button", { class: "g" + gg[0], onclick: function () { srsAnswer(gg[0]); } }, gg[1], h("small", {}, fmtIvl(srsSched(old, gg[0], now), now)));
       })));
-      box.append(h("p", { class: "small", style: "text-align:center;color:var(--muted);margin-top:8px" }, "キーボード: スペース 問題に戻る / 1 もう一度 / 2 難しい / 3 正解 / 4 簡単"));
+      box.append(h("p", { class: "small kbd-hint", style: "text-align:center;color:var(--muted);margin-top:8px" }, "キーボード: スペース 問題に戻る / 1〜4 評価 / Z 1枚前"));
     }
+    box.append(h("div", { class: "undo-row" }, h("button", { class: "pill", type: "button", disabled: !srsHist.length, title: "直前の評価を取り消して、1枚前のカードに戻ります", onclick: srsUndo }, "↶ 1枚前のカードに戻る"),
+      h("span", { class: "swipe-hint" }, "カードを右にスワイプしても戻れます")));
+    addSwipe(card, null, function () { if (srsHist.length) srsUndo(); });
   }
   function srsUnflip() { srsS.flip = false; try { speechSynthesis.cancel(); } catch (e) {} renderSrs(); }
   function srsFlip() {
@@ -1172,7 +1271,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   }
   function mark(v) {
     var c = fcs.order[fcs.pos]; if (!c) return;
-    state.fc[key(state.tab, c[0], c[1])] = v; save();
+    state.fc[key(state.tab, c[0], c[1])] = v; logAct(state.tab, "f"); save();
     fcs.pos++; fcs.flip = false; renderFc();
   }
   function renderFc() {
@@ -1217,11 +1316,13 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       fcs.flip ? [cd.fde && !cd.gender ? h("span", { class: "ans-t" }, cd.back) : h("span", { class: "ans-row" }, h("span", { class: "ans-t" }, cd.back), speakBtn(cd.say, lang)), cd.sub ? h("span", { class: "sub-t" }, cd.sub) : null, cd.it ? exBlock(cd.it, lang) : null, cd.exp ? h("span", { class: "exp-t" }, cd.exp) : null]
                : h("span", { class: "hint" }, cd.hint + "(タップでめくる)"));
     box.append(card);
+    addSwipe(card, function () { fcs.pos++; fcs.flip = false; renderFc(); }, function () { if (fcs.pos > 0) { fcs.pos--; fcs.flip = false; renderFc(); } });
     if (fcs.flip) box.append(h("div", { class: "fc-acts" },
       h("button", { class: "b-no", onclick: function () { mark(0); } }, "まだ"),
       h("button", { class: "b-yes", onclick: function () { mark(1); } }, "覚えた")));
     box.append(h("div", { class: "fc-nav" },
       h("button", { disabled: fcs.pos === 0, onclick: function () { fcs.pos = Math.max(0, fcs.pos - 1); fcs.flip = false; renderFc(); } }, "← 前へ"),
+      h("span", { class: "swipe-hint" }, "スワイプでも移動できます"),
       h("button", { onclick: function () { fcs.pos++; fcs.flip = false; renderFc(); } }, "スキップ →")));
   }
   document.addEventListener("keydown", function (e) {
@@ -1297,6 +1398,28 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var side = document.getElementById("homeSide"); side.textContent = "";
     var gt = [0, 0, 0, 0], gAll = 0, infos = {};
     TESTS.forEach(function (t, ti) { if (groupOf(t) !== cur) return; var d = deckInfo(ti); infos[ti] = d; d.n.forEach(function (v, i) { gt[i] += v; }); gAll += d.total; });
+    srsS.session = null;
+    var si = streakInfo(), goal = srsOpt.goal || 30, ratio = Math.min(1, si.today / goal);
+    var R = 34, C = 2 * Math.PI * R;
+    var ring = '<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="42" cy="42" r="' + R + '" fill="none" stroke="' + (ratio >= 1 ? "#157a3a" : "var(--accent)") + '" stroke-width="9" stroke-linecap="' + (ratio > 0 ? "round" : "butt") + '" stroke-dasharray="' + (C * ratio) + ' ' + C + '" transform="rotate(-90 42 42)"/></svg>';
+    var ringBox = h("div", { class: "ring" }); ringBox.innerHTML = ring;
+    ringBox.append(h("span", { class: "ring-t" }, h("b", {}, String(si.today)), h("small", {}, "/" + goal)));
+    var goalSel = h("select", { "aria-label": "1日の目標", onchange: function (e) { srsOpt.goal = +e.target.value; saveSrsOpt(); renderHome(); } }, [10, 20, 30, 50, 80, 100].map(function (n) { return h("option", { value: String(n) }, n + "枚"); }));
+    goalSel.value = String(goal);
+    var heat = h("div", { class: "heat", "aria-label": "最近10週間の学習" }), sod = startOfDay(Date.now()), dow = new Date(sod).getDay();
+    var cells = 70 - (6 - dow);
+    for (var hi = cells - 1; hi >= 0; hi--) { var dk = dayKey(sod - hi * DAY + 12 * 3600000), v = si.by[dk] || 0, lv = v === 0 ? 0 : v < goal / 3 ? 1 : v < goal ? 2 : 3; heat.append(h("i", { class: "h" + lv, title: dk + ":" + v + "枚" })); }
+    side.append(h("div", { class: "goal-card" },
+      h("div", { class: "goal-top" }, ringBox,
+        h("div", { class: "goal-txt" },
+          h("p", { class: "streak" }, si.cur ? "🔥 " + si.cur + "日連続" : "今日から始めよう"),
+          h("p", { class: "small" }, (ratio >= 1 ? "今日の目標達成! " : "今日の目標まで あと " + Math.max(0, goal - si.today) + "枚") + (si.best > 1 ? " · 最長 " + si.best + "日" : "")),
+          h("label", { class: "goal-set" }, "1日の目標 ", goalSel))),
+      heat,
+      h("button", { class: "btn-main quick", onclick: function () { srsOpt.scope = "group"; saveSrsOpt(); srsHist = []; go("study", null, "srs"); srsS.session = { target: srsOpt.sessionSize, done: 0, ok: 0, t0: Date.now() }; renderSrs(); } }, "▶ 5分学習をはじめる(" + srsOpt.sessionSize + "枚)")));
+    var wk = weakCount(cur);
+    if (wk) side.append(h("button", { class: "weak-card", onclick: function () { srsOpt.scope = "weak"; saveSrsOpt(); srsHist = []; go("study", null, "srs"); } },
+      h("span", {}, "😣 苦手な単語 ", h("b", {}, wk + "語")), h("span", { class: "small" }, "間違えた・忘れた語をまとめて練習 ▶")));
     side.append(h("p", { class: "sec-h" }, "今日の Anki(" + cur + "ぜんぶ)", h("button", { class: "stat-link", onclick: function () { go("stats"); } }, "📊 統計")),
       h("div", { class: "today" },
         h("div", { class: "nums" }, h("span", { class: "cn" }, "新規 " + q.news.length), h("span", { class: "cl" }, "学習中 " + learnN), h("span", { class: "cr" }, "復習 " + q.rev.length)),
@@ -1305,6 +1428,24 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
         h("div", { class: "gsum-top" }, h("span", {}, "覚えた語"), h("b", {}, (gt[2] + gt[3]) + " / " + gAll)),
         h("div", { class: "hbar" }, [3, 2, 1].map(function (i) { return h("i", { class: "c" + i, style: "width:" + (gAll ? gt[i] / gAll * 100 : 0) + "%" }); })),
         h("div", { class: "legend" }, ["未学習", "学習中", "復習中", "定着"].map(function (l, i) { return h("span", {}, h("i", { class: "c" + i }), l + " " + gt[i]); }))));
+    var gsr = h("div", { class: "gs-res" });
+    var gsi = h("input", { class: "gs-in", type: "search", placeholder: "🔎 全単語をさがす(日本語・ドイツ語・英語)", oninput: function () { drawGs(); } });
+    function drawGs() {
+      gsr.textContent = ""; var qq = gsi.value.trim().toLowerCase(); if (qq.length < 1) return;
+      var hits = [];
+      TESTS.forEach(function (t, ti) { t.sections.forEach(function (sec, si) { sec.items.forEach(function (it, ii) {
+        if (it.type === "choice" || it.del || hits.length >= 60) return;
+        var ja = cleanQ(it.q), de = it.show || it.ans[0];
+        if ((ja + " " + it.ans.join(" ")).toLowerCase().indexOf(qq) >= 0) hits.push({ ti: ti, ja: ja, de: de, t: t });
+      }); }); });
+      if (!hits.length) { gsr.append(h("p", { class: "terms-empty" }, "見つかりませんでした。")); return; }
+      hits.forEach(function (x) {
+        gsr.append(h("button", { class: "gs-row", onclick: function () { pendingTermQ = gsi.value.trim(); go("deck", x.ti); } },
+          h("span", { class: "gs-de", lang: langOf(x.ti) }, x.de), h("span", { class: "gs-ja" }, x.ja), h("span", { class: "gs-deck" }, x.t.title)));
+      });
+      if (hits.length >= 60) gsr.append(h("p", { class: "terms-empty" }, "60件以上あります。もう少し絞りこんでください。"));
+    }
+    box.append(gsi, gsr);
     box.append(h("p", { class: "sec-h" }, "単語帳(" + TESTS.filter(function (t) { return groupOf(t) === cur; }).length + ")"));
     var list = h("div", { class: "decks" });
     TESTS.forEach(function (t, ti) {
@@ -1322,10 +1463,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     box.append(list);
     box.append(h("button", { class: "new-deck", type: "button", onclick: function () { openNewDeck(cur); } }, "＋ 新しい単語帳を作る"));
   }
-  var termQ = "", termF = -1;
+  var termQ = "", termF = -1, pendingTermQ = "";
   function renderDeck() {
     var box = document.getElementById("deck"); box.textContent = "";
     var ti = state.tab, t = TESTS[ti], d = deckInfo(ti), lang = langOf(ti);
+    if (pendingTermQ) { termQ = pendingTermQ; pendingTermQ = ""; }
     var nLow = 0; t.sections.forEach(function (s) { s.items.forEach(function (it) { if (it.low) nLow++; }); });
     box.append(h("div", { class: "topbar" }, backBtn("単語帳", function () { back("home"); }), h("span", { class: "ttl" }, groupOf(t))));
     var side = h("div", { class: "deck-side" }), main = h("div", { class: "deck-main" });
@@ -1343,10 +1485,10 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var head = h("div", { class: "terms-h" }, h("h3", {}, "収録単語(" + d.total + ")"));
     if (nLow) head.append(lowToggle(nLow));
     main.append(head);
-    var chips = h("div", { class: "chips", style: "margin-bottom:10px" }, [[-1, "すべて"], [0, "未学習"], [1, "学習中"], [2, "復習中"], [3, "定着"]].map(function (f) {
-      return h("button", { "aria-pressed": termF === f[0] ? "true" : "false", onclick: function () { termF = f[0]; renderTerms(); renderChips(); } }, f[0] >= 0 ? h("span", { class: "d d" + f[0], "aria-hidden": "true" }) : null, f[1] + (f[0] >= 0 ? " " + d.n[f[0]] : ""));
+    var chips = h("div", { class: "chips", style: "margin-bottom:10px" }, [[-1, "すべて"], [0, "未学習"], [1, "学習中"], [2, "復習中"], [3, "定着"], [9, "苦手"]].map(function (f) {
+      return h("button", { "aria-pressed": termF === f[0] ? "true" : "false", onclick: function () { termF = f[0]; renderTerms(); renderChips(); } }, f[0] >= 0 && f[0] < 9 ? h("span", { class: "d d" + f[0], "aria-hidden": "true" }) : null, f[1] + (f[0] >= 0 && f[0] < 9 ? " " + d.n[f[0]] : ""));
     }));
-    function renderChips() { Array.prototype.forEach.call(chips.children, function (b, i) { b.setAttribute("aria-pressed", ([-1, 0, 1, 2, 3][i] === termF) ? "true" : "false"); }); }
+    function renderChips() { Array.prototype.forEach.call(chips.children, function (b, i) { b.setAttribute("aria-pressed", ([-1, 0, 1, 2, 3, 9][i] === termF) ? "true" : "false"); }); }
     var search = h("input", { class: "terms-search", type: "search", placeholder: "単語をさがす(日本語・" + langName(ti) + ")", value: termQ, oninput: function (e) { termQ = e.target.value; renderTerms(); } });
     var list = h("div", { class: "terms" });
     main.append(chips, search, list);
@@ -1358,7 +1500,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
           if (it.type === "choice") return;
           var k = key(ti, si, ii), st = termStatus(k);
           if (skip(it) && !q) return;
-          if (termF >= 0 && st !== termF) return;
+          if (termF === 9) { if (!isWeak(k)) return; } else if (termF >= 0 && st !== termF) return;
           var ja = cleanQ(it.q), de = it.ans[0];
           if (q && (ja + " " + it.ans.join(" ") + " " + (it.no || "")).toLowerCase().indexOf(q) < 0) return;
           rows.push(h("div", { class: "term s" + st + (it.ex ? " hasex" : "") + (skip(it) ? " dim" : ""), title: STATUS[st] },
@@ -1868,7 +2010,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     begin();
   }
   // ---- 新しい版の確認(アプリやデータが更新されたら知らせる) ----
-  var APP_VERSION = "2026-12-03c";
+  var APP_VERSION = "2026-12-03d";
   function fingerprint(str) { var h = 0; for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) | 0; } return str.length + ":" + h; }
   function loadedFp(files) {
     // 読み込み済みの TESTS を、ファイルごとの id で区切って指紋にする
