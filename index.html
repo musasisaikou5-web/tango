@@ -325,6 +325,46 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 .mini.f .g { background: #1f56c3; } .mini.t .g { background: #8a3ab9; }
 .mini.a .ml { color: #157a3a; } .mini.f .ml { color: #1f56c3; } .mini.t .ml { color: #8a3ab9; }
 .audio-row { display: inline-flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px 10px; vertical-align: top; }
+.updbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px)); z-index: 80; display: flex; gap: 12px; align-items: center; background: #1a1d21; color: #fff; padding: 10px 12px 10px 16px; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.25); font-size: .88rem; max-width: calc(100vw - 32px); }
+.updbar button { border: 0; background: #4d8bff; color: #fff; font-weight: 700; border-radius: 6px; padding: 6px 12px; white-space: nowrap; }
+
+.undo-row { display: flex; justify-content: flex-start; margin: 4px 0 -6px; }
+.edit-link { margin-top: 10px; width: 100%; padding: 10px; border: 1px dashed var(--accent); background: transparent; color: var(--accent); font-weight: 700; border-radius: 10px; }
+.new-deck { margin-top: 12px; width: 100%; padding: 12px; border: 1px dashed var(--line); background: transparent; color: var(--accent); font-weight: 700; border-radius: 10px; }
+.ed-head { display: grid; gap: 6px; margin-bottom: 14px; }
+.ed-tl { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.ed-title { font: inherit; font-size: 1.25rem; font-weight: 700; padding: 8px 10px; border: 0; border-bottom: 2px solid var(--fg); background: transparent; color: var(--fg); border-radius: 0; }
+.ed-title:focus { outline: none; border-bottom-color: var(--accent); }
+.ed-note { margin: 0; font-size: .8rem; color: var(--muted); }
+.ed-tools { display: grid; gap: 6px; margin: 8px 0 6px; } .ed-tools h3 { margin: 0; font-size: 1rem; } .ed-cnt { font-size: .8rem; color: var(--muted); font-weight: 500; }
+.ed-list { display: grid; gap: 10px; }
+.ecard { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; display: grid; gap: 8px; }
+.ecard.new { border-color: var(--accent); }
+.ecard.gone { opacity: .55; }
+.ehead { display: flex; align-items: center; gap: 8px; font-size: .75rem; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.eno { font-family: var(--f-mono); font-weight: 700; color: var(--fg); }
+.egone { color: var(--ng); font-weight: 700; }
+.edel { margin-left: auto; border: 0; background: transparent; font-size: .95rem; padding: 2px 6px; color: var(--muted); border-radius: 6px; }
+.edel:hover { background: var(--bg); color: var(--ng); }
+.efields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 14px; }
+.efields label { display: grid; gap: 2px; min-width: 0; }
+.efields label > span { font-size: .68rem; letter-spacing: .08em; color: var(--muted); font-weight: 700; order: 2; }
+.ed-in { font: inherit; font-size: .95rem; width: 100%; min-width: 0; resize: none; overflow: hidden; border: 0; border-bottom: 2px solid var(--line); background: transparent; color: var(--fg); padding: 4px 2px; border-radius: 0; line-height: 1.5; }
+.ed-in:focus { outline: none; border-bottom-color: var(--accent); }
+.ed-in:disabled { text-decoration: line-through; }
+.ed-more summary { font-size: .75rem; color: var(--muted); cursor: pointer; }
+.ed-more-in { display: grid; gap: 6px; margin-top: 6px; }
+.ed-add { display: grid; gap: 10px; margin: 14px 0; }
+.ed-add .btn-main { padding: 12px; font-size: 1rem; }
+.ed-imp summary { font-size: .85rem; color: var(--accent); cursor: pointer; font-weight: 600; }
+.ed-imp .imp { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 8px 0; overflow: auto; resize: vertical; }
+.deck-del { border: 0; background: transparent; color: var(--ng); font-size: .85rem; text-decoration: underline; padding: 4px 0; margin-bottom: 70px; }
+.ed-save { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: flex-end; padding: 12px 0 max(12px, env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--bg) 30%); }
+.ed-save button { padding: 10px 22px; border-radius: 8px; border: 1px solid var(--accent); font-weight: 700; font-size: 1rem; }
+.ed-save .ghost { background: var(--bg); color: var(--accent); }
+.ed-save .primary { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 480px) { .efields { grid-template-columns: 1fr; } }
+@media (min-width: 960px) { body[data-view="edit"] .wrap { max-width: 64rem; } }
 .modal { position: fixed; inset: 0; z-index: 60; background: rgba(15,20,30,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .dialog { width: min(100%, 380px); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.25); display: grid; gap: 10px; }
 .dialog h2 { margin: 0; font-size: 1.15rem; }
@@ -412,6 +452,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   </section>
   <section id="v-deck" hidden><div id="deck"></div></section>
   <section id="v-stats" hidden><div id="stats"></div></section>
+  <section id="v-edit" hidden><div id="edit"></div></section>
   <section id="v-study" hidden>
   <div class="topbar" id="studybar"></div>
   <div id="modes"></div>
@@ -433,11 +474,47 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 <script>
 (function () {
   var TESTS = window.TESTS;
+  // ---- カードの編集(元データ + 自分の変更を重ねる) ----
+  var BASE = JSON.parse(JSON.stringify(TESTS));
+  var CUSTOM_KEY = "tango-custom-v1";
+  var custom = { decks: {}, newDecks: [], updatedAt: 0, dirty: false };
+  try { var cs0 = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "null"); if (cs0 && cs0.decks) custom = Object.assign(custom, cs0); } catch (e) {}
+  function saveCustomLocal() { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(custom)); } catch (e) {} }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function applyCustom() {
+    var curId = TESTS[state.tab] ? TESTS[state.tab].id : null;
+    var list = JSON.parse(JSON.stringify(BASE));
+    (custom.newDecks || []).forEach(function (nd) { list.push({ group: nd.group, lang: nd.lang, id: nd.id, title: nd.title, user: true, sections: [] }); });
+    list.forEach(function (t) {
+      var c = custom.decks[t.id]; if (!c) return;
+      if (c.title) t.title = c.title;
+      t.sections.forEach(function (sec, si) {
+        sec.items.forEach(function (it, ii) {
+          var k = t.id + "/" + si + "/" + ii;
+          if (c.mod && c.mod[k]) { var m = c.mod[k]; ["q", "ans", "exp", "ex", "exj"].forEach(function (f) { if (m[f] != null) it[f] = m[f]; }); it.edited = true; if (m.ans && it.show) delete it.show; }
+          if (c.del && c.del[k]) it.del = true;
+        });
+      });
+      if (c.add && c.add.length) {
+        var items = c.add.filter(function (a) { return !a.del; }).map(function (a) { return { uid: a.uid, q: a.q, type: "text", ans: a.ans, exp: a.exp || "", ex: a.ex || "", exj: a.exj || "", user: true }; });
+        if (items.length) t.sections.push({ title: t.user ? "カード" : "追加したカード", keyId: "u", items: items });
+      }
+    });
+    list = list.filter(function (t) { return !(t.user && custom.decks[t.id] && custom.decks[t.id].gone); });
+    TESTS.length = 0; list.forEach(function (t) { TESTS.push(t); });
+    if (curId) { var ni = TESTS.findIndex(function (t) { return t.id === curId; }); state.tab = ni >= 0 ? ni : 0; }
+    if (state.tab >= TESTS.length) state.tab = 0;
+  }
+  function customChanged() {
+    custom.updatedAt = Date.now(); custom.dirty = true; saveCustomLocal();
+    applyCustom(); pushCustom();
+  }
   var KEY = "de-quiz-v1";
   var state = { view: "home", tab: 0, filter: "all", res: {}, retry: {}, mode: {}, fc: {}, srs: {}, lg: {}, hideLow: true };
-  function skip(it) { return state.hideLow && it.low; }
+  function skip(it) { return !!it.del || (state.hideLow && it.low); }
   try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.res) { state.res = saved.res; state.retry = saved.retry || {}; state.tab = saved.tab || 0; state.mode = saved.mode || {}; state.fc = saved.fc || {}; state.srs = saved.srs || {}; state.lg = saved.lg || {}; if (saved.hideLow === false) state.hideLow = false; } } catch (e) {}
   function save() { saveLocal(); syncAfterSave(); }
+  applyCustom();
   function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify({ res: state.res, tab: state.tab, retry: state.retry, mode: state.mode, fc: state.fc, srs: state.srs, lg: state.lg, hideLow: state.hideLow })); } catch (e) {} }
   function retryCount(ti) {
     var p = TESTS[ti].id + "/";
@@ -478,7 +555,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       .replace(/[„“”"‚‘'!?.,;:]/g, "").replace(/\s+/g, " ").trim();
   }
   var BLANK = /(?:\b([A-Za-zÄÖÜäöü])\s?)?(?:_\s?){3,}/;
-  function key(ti, si, ii) { return TESTS[ti].id + "/" + si + "/" + ii; }
+  function key(ti, si, ii) {
+    var sec = TESTS[ti].sections[si];
+    if (sec && sec.keyId) return TESTS[ti].id + "/" + sec.keyId + "/" + sec.items[ii].uid;
+    return TESTS[ti].id + "/" + si + "/" + ii;
+  }
   function isShort(item) { return item.ans.reduce(function (m, a) { return Math.max(m, a.length); }, 0) <= 14; }
 
   function judge(item, typed, prefix) {
@@ -944,7 +1025,14 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (c.s === "l") return ms < 60 * MIN ? Math.max(1, Math.round(ms / MIN)) + "分" : Math.round(ms / 3600000) + "時間";
     var d = c.i; return d < 30 ? d + "日" : d < 365 ? (Math.round(d / 30 * 10) / 10) + "か月" : (Math.round(d / 365 * 10) / 10) + "年";
   }
-  var srsS = { cur: null, flip: false, tab: -1, scope: "" };
+  var srsS = { cur: null, flip: false, tab: -1, scope: "" }, srsHist = [];
+  function srsUndo() {
+    var hst = srsHist.pop(); if (!hst) return;
+    if (hst.old) state.srs[hst.x.k] = hst.old; else delete state.srs[hst.x.k];
+    if (hst.oldL) state.lg[hst.lk] = hst.oldL; else delete state.lg[hst.lk];
+    srsS.cur = Object.assign({}, hst.x, { c: state.srs[hst.x.k] }); srsS.flip = false; srsS.undone = true;
+    save(); renderSrs();
+  }
   function srsQueue(scope, tab) {
     var now = Date.now(), eod = startOfDay(now) + DAY, pool = srsPool(scope, tab), learn = [], rev = [], news = [], ahead = [];
     pool.forEach(function (x) {
@@ -974,6 +1062,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   function srsAnswer(g) {
     var x = srsS.cur; if (!x || !srsS.flip) return;
     var old = state.srs[x.k], lk = TESTS[x.ti].id + "/" + dayKey(Date.now()), L = state.lg[lk] || { n: 0, ok: 0, nw: 0 };
+    srsHist.push({ x: { ti: x.ti, si: x.si, ii: x.ii, k: x.k }, old: old ? Object.assign({}, old) : null, lk: lk, oldL: state.lg[lk] ? Object.assign({}, state.lg[lk]) : null });
+    if (srsHist.length > 50) srsHist.shift();
     L = { n: L.n + 1, ok: L.ok + (g >= 2 ? 1 : 0), nw: L.nw + (old ? 0 : 1) }; state.lg[lk] = L;
     state.srs[x.k] = srsSched(old, g, Date.now());
     srsS.cur = null; srsS.flip = false;
@@ -983,7 +1073,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     var box = document.getElementById("srs");
     box.textContent = "";
     if (!inSrs()) return;
-    if (srsS.tab !== state.tab || srsS.scope !== srsOpt.scope) { srsS.tab = state.tab; srsS.scope = srsOpt.scope; srsS.cur = null; srsS.flip = false; }
+    if (srsS.tab !== state.tab || srsS.scope !== srsOpt.scope) { srsS.tab = state.tab; srsS.scope = srsOpt.scope; srsS.cur = null; srsS.flip = false; srsHist = []; }
     var gname = groupOf(TESTS[state.tab]);
     var scopeSel = h("select", { "aria-label": "範囲", onchange: function (e) { srsOpt.scope = e.target.value; saveSrsOpt(); renderSrs(); } },
       h("option", { value: "tab" }, "この課だけ(" + TESTS[state.tab].title.split(" · ")[0] + ")"), h("option", { value: "group" }, gname + "ぜんぶ"));
@@ -993,7 +1083,9 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     newSel.value = String(srsOpt.newPerDay);
     box.append(h("div", { class: "fc-opts" }, scopeSel, newSel));
     var q = srsQueue();
-    if (!srsS.cur || (state.srs[srsS.cur.k] && srsS.cur.c !== state.srs[srsS.cur.k] && !srsS.flip)) srsS.cur = srsPick(q);
+    if (srsS.undone) srsS.undone = false;
+    else if (!srsS.cur || (state.srs[srsS.cur.k] && srsS.cur.c !== state.srs[srsS.cur.k] && !srsS.flip)) srsS.cur = srsPick(q);
+    if (srsHist.length) box.append(h("div", { class: "undo-row" }, h("button", { class: "pill", type: "button", title: "直前の評価を取り消して、1枚前のカードに戻ります(キーボード: Z)", onclick: srsUndo }, "↶ 1枚前に戻る")));
     var cur = srsS.cur;
     var learnN = q.learn.length + q.ahead.length;
     var kind = cur ? (!state.srs[cur.k] ? "n" : state.srs[cur.k].s === "l" ? "l" : "r") : "";
@@ -1040,6 +1132,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   }
   document.addEventListener("keydown", function (e) {
     if (!inSrs() || /INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) return;
+    if ((e.key === "z" || e.key === "Z") && srsHist.length) { e.preventDefault(); srsUndo(); return; }
     if (!srsS.cur) return;
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (srsS.flip) srsUnflip(); else srsFlip(); }
     else if (srsS.flip && /^[1-4]$/.test(e.key)) { e.preventDefault(); srsAnswer(+e.key); }
@@ -1139,7 +1232,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   function refresh() { renderTabs(); renderStrip(); renderRetryBar(); }
   // ---- 画面の切り替え(一覧 → 課 → 学習) ----
   var MODE_NAME = { srs: "Anki", fc: "フラッシュカード", test: "テスト" };
-  function hashFor() { var t = TESTS[state.tab]; if (state.view === "stats") return "#stats-" + t.id; return state.view === "deck" ? "#d-" + t.id : state.view === "study" ? "#s-" + t.id + "-" + modeOf(state.tab) : "#"; }
+  function hashFor() { var t = TESTS[state.tab]; if (state.view === "stats") return "#stats-" + t.id; if (state.view === "edit") return "#e-" + t.id; return state.view === "deck" ? "#d-" + t.id : state.view === "study" ? "#s-" + t.id + "-" + modeOf(state.tab) : "#"; }
   function go(view, ti, mode) {
     if (ti != null) state.tab = ti;
     if (mode) state.mode[TESTS[state.tab].id] = mode;
@@ -1149,6 +1242,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     renderAll(); window.scrollTo(0, 0);
   }
   function fromHash() {
+    var em = location.hash.match(/^#e-([A-Za-z0-9]+)$/);
+    if (em) { var ei = TESTS.findIndex(function (t) { return t.id === em[1]; }); if (ei >= 0) { state.tab = ei; state.view = "edit"; return; } }
     var sm2 = location.hash.match(/^#stats-([A-Za-z0-9]+)$/);
     if (sm2) { var si2 = TESTS.findIndex(function (t) { return t.id === sm2[1]; }); if (si2 >= 0) state.tab = si2; state.view = "stats"; return; }
     var m = location.hash.match(/^#([ds])-([A-Za-z0-9]+)(?:-(srs|fc|test))?$/), ti = m ? TESTS.findIndex(function (t) { return t.id === m[2]; }) : -1;
@@ -1158,6 +1253,11 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   }
   window.addEventListener("popstate", function () { fromHash(); renderAll(); });
   function backBtn(label, fn) { return h("button", { class: "backbtn", onclick: fn }, "‹ ", h("span", {}, label)); }
+  function goReplace(view) {
+    state.view = view; save();
+    try { history.replaceState({ v: view }, "", hashFor()); } catch (e) {}
+    renderAll(); window.scrollTo(0, 0);
+  }
   function back(to) { if (history.state && history.state.v && history.length > 1) history.back(); else go(to); }
   function termStatus(k) { var c = state.srs[k]; if (!c) return 0; if (c.s !== "r") return 1; return c.i >= 21 ? 3 : 2; }
   var STATUS = ["未学習", "学習中", "復習中", "定着"];
@@ -1218,6 +1318,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
           miniBar("テスト", pg.test.ok, 0, pg.test.total, "t"))));
     });
     box.append(list);
+    box.append(h("button", { class: "new-deck", type: "button", onclick: function () { openNewDeck(cur); } }, "＋ 新しい単語帳を作る"));
   }
   var termQ = "", termF = -1;
   function renderDeck() {
@@ -1235,6 +1336,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       h("button", { class: "tile", onclick: function () { srsOpt.scope = "tab"; saveSrsOpt(); go("study", ti, "srs"); } }, h("span", { class: "ic" }, "🧠"), h("b", {}, "Anki"), h("small", {}, d.due ? "復習 " + d.due + "枚" : "新規 " + Math.min(d.news, srsOpt.newPerDay) + "枚")),
       h("button", { class: "tile", onclick: function () { go("study", ti, "fc"); } }, h("span", { class: "ic" }, "🃏"), h("b", {}, "フラッシュカード"), h("small", {}, "覚えた " + fcOk + "/" + fcAll)),
       h("button", { class: "tile", onclick: function () { go("study", ti, "test"); } }, h("span", { class: "ic" }, "✏️"), h("b", {}, "テスト"), h("small", {}, "正解 " + c.ok + "/" + c.total))));
+    side.append(h("button", { class: "edit-link", type: "button", onclick: function () { edState = null; edFrom = "deck"; go("edit", ti); } }, "🖊 カードを編集・追加"));
     // 収録単語
     var head = h("div", { class: "terms-h" }, h("h3", {}, "収録単語(" + d.total + ")"));
     if (nLow) head.append(lowToggle(nLow));
@@ -1341,6 +1443,149 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
       bars(fut, lf, function () { return "c2"; }, { showVal: true, titles: tf })));
     box.append(wrapS);
   }
+  // ---- 単語カードの編集画面(Quizlet の「編集」画面を参考) ----
+  var edState = null, edFrom = "";
+  function edExit() { var f = edFrom; edFrom = ""; if (f === "deck" && history.state && history.state.v === "edit") history.back(); else goReplace("deck"); }
+  function baseItem(tid, si, ii) { var b = BASE.find(function (t) { return t.id === tid; }); return b && b.sections[si] && b.sections[si].items[ii]; }
+  function buildEd(ti) {
+    var t = TESTS[ti], rows = [];
+    t.sections.forEach(function (sec, si) {
+      sec.items.forEach(function (it, ii) {
+        if (it.type === "choice") return;
+        var row = { sec: sec.title, q: it.q, term: (it.show && !it.edited ? [it.show] : it.ans).join(" / "), exp: it.exp || "", ex: it.ex || "", exj: it.exj || "", del: !!it.del, low: !!it.low };
+        if (sec.keyId) { row.uid = it.uid; row.user = true; } else { row.k = t.id + "/" + si + "/" + ii; row.si = si; row.ii = ii; }
+        rows.push(row);
+      });
+    });
+    return { tid: t.id, title: t.title, rows: rows, dirty: false, user: !!t.user };
+  }
+  function edMark() { if (edState) edState.dirty = true; }
+  function renderEdit() {
+    var box = document.getElementById("edit"); box.textContent = "";
+    var ti = state.tab, t = TESTS[ti]; if (!t) { go("home"); return; }
+    if (!edState || edState.tid !== t.id) edState = buildEd(ti);
+    var E = edState, lname = langName(ti);
+    function leave() { if (E.dirty && !window.confirm("保存していない変更があります。破棄して戻りますか?")) return; edState = null; edExit(); }
+    box.append(h("div", { class: "topbar" }, backBtn(t.title, leave), h("span", { class: "ttl" }, "カードの編集")));
+    var title = h("input", { class: "ed-title", value: E.title, "aria-label": "単語帳の名前", oninput: function (e) { E.title = e.target.value; edMark(); } });
+    box.append(h("div", { class: "ed-head" }, h("label", { class: "ed-tl" }, "単語帳の名前", title),
+      h("p", { class: "ed-note" }, E.user ? "自分で作った単語帳です。" : "元の単語を書き換えても、これまでの学習記録はそのまま残ります。名詞の性(der/die/das)の問題はここでは編集できません。")));
+    var list = h("div", { class: "ed-list" });
+    function rowEl(r, idx) {
+      var termIn = h("textarea", { rows: "1", class: "ed-in", lang: langOf(ti), placeholder: lname + "(別解は / で区切る)", oninput: function (e) { r.term = e.target.value; edMark(); auto(e.target); } }); termIn.value = r.term;
+      var qIn = h("textarea", { rows: "1", class: "ed-in", placeholder: "意味(日本語)", oninput: function (e) { r.q = e.target.value; edMark(); auto(e.target); } }); qIn.value = r.q;
+      var expIn = h("textarea", { rows: "2", class: "ed-in", placeholder: "解説(任意)", oninput: function (e) { r.exp = e.target.value; edMark(); } }); expIn.value = r.exp;
+      var exIn = h("textarea", { rows: "1", class: "ed-in", lang: langOf(ti), placeholder: "例文(任意)", oninput: function (e) { r.ex = e.target.value; edMark(); auto(e.target); } }); exIn.value = r.ex;
+      var exjIn = h("textarea", { rows: "1", class: "ed-in", placeholder: "例文の訳(任意)", oninput: function (e) { r.exj = e.target.value; edMark(); auto(e.target); } }); exjIn.value = r.exj;
+      [termIn, qIn, expIn, exIn, exjIn].forEach(function (x) { x.disabled = r.del; });
+      var more = h("details", { class: "ed-more" }, h("summary", {}, "例文・解説" + (r.ex || r.exp ? "(あり)" : "")), h("div", { class: "ed-more-in" }, expIn, exIn, exjIn));
+      if (r.isNew) more.open = !!(r.ex || r.exp);
+      return h("div", { class: "ecard" + (r.del ? " gone" : "") + (r.isNew ? " new" : "") },
+        h("div", { class: "ehead" }, h("span", { class: "eno" }, String(idx + 1)), h("span", { class: "esec" }, r.user ? (r.isNew ? "新しいカード" : "追加したカード") : r.sec), r.low ? h("span", { class: "lo" }, "優先度低") : null,
+          r.del ? h("span", { class: "egone" }, "削除") : null,
+          h("button", { type: "button", class: "edel", title: r.del ? "元に戻す" : "このカードを削除", "aria-label": r.del ? "元に戻す" : "削除", onclick: function () {
+            if (r.user && !r.del && r.isNew && !r.term && !r.q) { E.rows.splice(E.rows.indexOf(r), 1); } else r.del = !r.del;
+            edMark(); drawList(); } }, r.del ? "↺ 元に戻す" : "🗑")),
+        h("div", { class: "efields" }, h("label", {}, h("span", {}, "単語"), termIn), h("label", {}, h("span", {}, "意味"), qIn)), more);
+    }
+    function auto(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+    function drawList() {
+      list.textContent = "";
+      var q = (search.value || "").trim().toLowerCase(), n = 0;
+      E.rows.forEach(function (r, i) {
+        if (q && (r.term + " " + r.q).toLowerCase().indexOf(q) < 0) return;
+        list.append(rowEl(r, i)); n++;
+      });
+      if (!n) list.append(h("p", { class: "terms-empty" }, q ? "該当するカードはありません。" : "まだカードがありません。下の「＋ カードを追加」から作れます。"));
+      requestAnimationFrame(function () { list.querySelectorAll("textarea").forEach(auto); });
+      cnt.textContent = E.rows.filter(function (r) { return !r.del; }).length + "枚";
+    }
+    var search = h("input", { class: "terms-search", type: "search", placeholder: "カードをさがす", oninput: drawList });
+    var cnt = h("span", { class: "ed-cnt" });
+    box.append(h("div", { class: "ed-tools" }, h("h3", {}, "カード ", cnt), search));
+    box.append(list);
+    function addRow(term, q) { var r = { uid: uid(), user: true, isNew: true, sec: "", q: q || "", term: term || "", exp: "", ex: "", exj: "", del: false }; E.rows.push(r); edMark(); return r; }
+    var imp = h("textarea", { class: "ed-in imp", rows: "5", placeholder: "1行に1枚。単語と意味をタブ・カンマ・「 - 」で区切って貼り付け\n例)\nder Geburtstag, 誕生日\nschenken - プレゼントする" });
+    box.append(h("div", { class: "ed-add" },
+      h("button", { type: "button", class: "btn-main", onclick: function () { addRow(); search.value = ""; drawList(); var ins = list.querySelectorAll(".ecard.new textarea"); var last = list.lastElementChild; if (last) { last.scrollIntoView({ block: "center" }); var f = last.querySelector("textarea"); if (f) f.focus(); } } }, "＋ カードを追加"),
+      h("details", { class: "ed-imp" }, h("summary", {}, "まとめて追加(Quizlet などから貼り付け)"), imp,
+        h("button", { type: "button", class: "pill", onclick: function () {
+          var added = 0;
+          imp.value.split(/\r?\n/).forEach(function (line) {
+            line = line.trim(); if (!line) return;
+            var m = line.split(/\t| - | – |,|、|:|：/);
+            var a = (m.shift() || "").trim(), b = m.join(", ").trim();
+            if (a || b) { addRow(a, b); added++; }
+          });
+          imp.value = ""; drawList(); toast(added + "枚を追加しました。最後に「保存」を押してください。");
+        } }, "貼り付けた内容を追加"))));
+    if (E.user) box.append(h("button", { type: "button", class: "deck-del", onclick: function () {
+      if (!window.confirm("この単語帳「" + t.title + "」を削除しますか?(元に戻せません)")) return;
+      custom.newDecks = (custom.newDecks || []).filter(function (d) { return d.id !== t.id; });
+      custom.decks[t.id] = { gone: true }; edState = null; customChanged(); state.tab = 0; go("home"); } }, "この単語帳を削除"));
+    box.append(h("div", { class: "ed-save" },
+      h("button", { type: "button", class: "ghost", onclick: leave }, "キャンセル"),
+      h("button", { type: "button", class: "primary", onclick: saveEd }, "保存")));
+    drawList();
+  }
+  function saveEd() {
+    var E = edState; if (!E) return;
+    var c = custom.decks[E.tid] = custom.decks[E.tid] || {};
+    c.mod = c.mod || {}; c.del = c.del || {};
+    var bdeck = BASE.find(function (t) { return t.id === E.tid; });
+    if (E.user) { var nd = (custom.newDecks || []).find(function (d) { return d.id === E.tid; }); if (nd) nd.title = E.title.trim() || nd.title; }
+    else if (bdeck) { if (E.title.trim() && E.title.trim() !== bdeck.title) c.title = E.title.trim(); else delete c.title; }
+    function parseAns(s) { return s.split(/\s+\/\s+|\s*\n\s*/).map(function (x) { return x.trim(); }).filter(Boolean); }
+    var adds = [];
+    E.rows.forEach(function (r) {
+      var ans = parseAns(r.term), q = r.q.trim();
+      if (r.user) {
+        if (r.del || (!ans.length && !q)) return;
+        adds.push({ uid: r.uid, q: q || ans[0], ans: ans.length ? ans : [q], exp: r.exp.trim(), ex: r.ex.trim(), exj: r.exj.trim() });
+        return;
+      }
+      var b = baseItem(E.tid, r.si, r.ii); if (!b) return;
+      if (r.del || (!ans.length && !q)) c.del[r.k] = 1; else delete c.del[r.k];
+      var origTerm = (b.show ? [b.show] : b.ans).join(" / ");
+      var m = {};
+      if (q && q !== b.q) m.q = q;
+      if (ans.length && r.term.trim() !== origTerm) m.ans = ans;
+      if (r.exp.trim() !== (b.exp || "")) m.exp = r.exp.trim();
+      if (r.ex.trim() !== (b.ex || "")) m.ex = r.ex.trim();
+      if (r.exj.trim() !== (b.exj || "")) m.exj = r.exj.trim();
+      if (Object.keys(m).length) c.mod[r.k] = m; else delete c.mod[r.k];
+    });
+    c.add = adds;
+    edState = null; customChanged(); fcs.tab = -1; save();
+    toast("保存しました"); edExit();
+  }
+  function openNewDeck(curGroup) {
+    closeModal();
+    var groups = []; TESTS.forEach(function (t) { var g = groupOf(t); if (groups.indexOf(g) < 0) groups.push(g); });
+    var name = h("input", { type: "text", placeholder: "例:L25 · 旅行、自分用の単語 など" });
+    var gsel = h("select", {}, groups.map(function (g) { return h("option", { value: g }, g); }), h("option", { value: "__new" }, "新しいグループ…"));
+    gsel.value = curGroup || groups[0];
+    var gnew = h("input", { type: "text", placeholder: "グループ名(例:フランス語)", hidden: true });
+    gsel.addEventListener("change", function () { gnew.hidden = gsel.value !== "__new"; });
+    var lsel = h("select", {}, h("option", { value: "de-DE" }, "ドイツ語"), h("option", { value: "en-US" }, "英語"), h("option", { value: "fr-FR" }, "フランス語"), h("option", { value: "ja-JP" }, "日本語"));
+    lsel.value = curGroup === "英語" ? "en-US" : "de-DE";
+    var msg = h("p", { class: "msg" });
+    var form = h("form", { class: "dialog", onsubmit: function (ev) {
+      ev.preventDefault();
+      var title = name.value.trim(), g = gsel.value === "__new" ? gnew.value.trim() : gsel.value;
+      if (!title) { msg.textContent = "名前を入れてください"; return; }
+      if (!g) { msg.textContent = "グループ名を入れてください"; return; }
+      var id = "u" + uid();
+      custom.newDecks = custom.newDecks || []; custom.newDecks.push({ id: id, group: g, lang: lsel.value, title: title });
+      customChanged(); closeModal();
+      var ti = TESTS.findIndex(function (t) { return t.id === id; }); edState = null; go("edit", ti);
+    } },
+      h("h2", {}, "新しい単語帳"),
+      h("label", {}, "名前", name), h("label", {}, "グループ", gsel, gnew), h("label", {}, "発音する言語", lsel), msg,
+      h("div", { class: "row" }, h("button", { type: "button", class: "ghost", onclick: closeModal }, "閉じる"), h("button", { type: "submit", class: "primary" }, "作る")));
+    document.body.append(h("div", { class: "modal", onclick: function (e) { if (e.target === this) closeModal(); } }, form));
+    name.focus();
+  }
   function renderStudyBar() {
     var bar = document.getElementById("studybar"); bar.textContent = "";
     var t = TESTS[state.tab];
@@ -1350,8 +1595,9 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   function renderTabs() { if (state.view === "home") renderHome(); else if (state.view === "deck") renderDeck(); }
   function renderAll() {
     document.body.setAttribute("data-view", state.view);
-    ["home", "deck", "study", "stats"].forEach(function (v) { document.getElementById("v-" + v).hidden = state.view !== v; });
+    ["home", "deck", "study", "stats", "edit"].forEach(function (v) { document.getElementById("v-" + v).hidden = state.view !== v; });
     if (state.view === "home") { renderHome(); document.getElementById("fc").textContent = ""; document.getElementById("srs").textContent = ""; return; }
+    if (state.view === "edit") { renderEdit(); document.getElementById("fc").textContent = ""; document.getElementById("srs").textContent = ""; return; }
     if (state.view === "stats") { renderStats(); document.getElementById("fc").textContent = ""; document.getElementById("srs").textContent = ""; return; }
     if (state.view === "deck") { renderDeck(); document.getElementById("fc").textContent = ""; document.getElementById("srs").textContent = ""; return; }
     renderStudyBar(); renderModes();
@@ -1514,12 +1760,36 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
         { Prefer: "resolution=merge-duplicates,return=minimal" });
     } }; } };
   }
-  var pulling = false;
+  var pulling = false, customPushing = false;
+  async function pushCustom() {
+    if (!sy.col || !auth || customPushing || !custom.dirty) return;
+    customPushing = true;
+    try {
+      var at = custom.updatedAt;
+      await rest("POST", "vocab_progress?on_conflict=user_id,deck",
+        { user_id: auth.user.id, deck: "custom", data: { decks: custom.decks, newDecks: custom.newDecks }, updated_at: at },
+        { Prefer: "resolution=merge-duplicates,return=minimal" });
+      if (custom.updatedAt === at) { custom.dirty = false; saveCustomLocal(); }
+    } catch (e) { setTimeout(pushCustom, 20000); }
+    customPushing = false;
+  }
+  function takeCustomRow(rows) {
+    var row = (rows || []).find(function (r) { return r.deck === "custom"; });
+    if (!row) { if (custom.dirty) pushCustom(); return; }
+    var at = Number(row.updated_at) || 0;
+    if (custom.dirty && custom.updatedAt > at) { pushCustom(); return; }
+    if (at > (custom.updatedAt || 0)) {
+      custom = { decks: (row.data && row.data.decks) || {}, newDecks: (row.data && row.data.newDecks) || [], updatedAt: at, dirty: false };
+      saveCustomLocal(); applyCustom();
+      if (state.view !== "edit") { if (typing()) sy.pendingRender = true; else renderAll(); }
+    }
+  }
   async function pull() {
     if (!sy.col || pulling) return;
     pulling = true;
     try {
       var rows = await rest("GET", "vocab_progress?select=deck,data,updated_at");
+      takeCustomRow(rows);
       onSnap({ docs: (rows || []).map(function (row) {
         return { id: row.deck, data: function () { return Object.assign({}, row.data || {}, { updatedAt: Number(row.updated_at) || 0 }); }, metadata: { hasPendingWrites: false, fromCache: false } };
       }), metadata: { fromCache: false } });
@@ -1595,8 +1865,53 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     if (!auth) { setSync("", "記録はこの端末だけに保存しています(ログインすると、ほかの端末と同期されます)"); renderSyncButton(); return; }
     begin();
   }
+  // ---- 新しい版の確認(アプリやデータが更新されたら知らせる) ----
+  var APP_VERSION = "2026-12-03b";
+  function fingerprint(str) { var h = 0; for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) | 0; } return str.length + ":" + h; }
+  function loadedFp(files) {
+    // 読み込み済みの TESTS を、ファイルごとの id で区切って指紋にする
+    var out = {};
+    files.forEach(function (f) { out[f] = fingerprint(JSON.stringify(BASE.filter(function (t) { return (f === "data/en.js") === (t.group === "英語"); }))); });
+    return out;
+  }
+  function parseDataFile(text) {
+    var w = { TESTS: [] };
+    try { new Function("window", text)(w); } catch (e) { return null; }
+    return fingerprint(JSON.stringify(w.TESTS));
+  }
+  var lastCheck = 0, updateShown = false;
+  function checkForUpdate(force) {
+    if (updateShown || location.protocol === "file:" || !navigator.onLine) return;
+    if (!force && Date.now() - lastCheck < 3 * 60000) return;
+    lastCheck = Date.now();
+    var files = ["data/de.js", "data/en.js"], mine = loadedFp(files);
+    Promise.all([
+      fetch("index.html", { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; })
+    ].concat(files.map(function (f) { return fetch(f, { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }); }))).then(function (res) {
+      var m = res[0].match(/var APP_VERSION = "([^"]+)"/), changed = false;
+      if (m && m[1] !== APP_VERSION) changed = true;
+      files.forEach(function (f, i) { var t = res[i + 1]; if (t) { var fp = parseDataFile(t); if (fp && fp !== mine[f]) changed = true; } });
+      if (changed) showUpdateBar();
+    });
+  }
+  function showUpdateBar() {
+    if (updateShown) return; updateShown = true;
+    var bar = h("div", { class: "updbar", role: "status" }, h("span", {}, "新しい版(単語やアプリの更新)があります"),
+      h("button", { type: "button", onclick: function () { flushBeforeReload(); } }, "更新する"));
+    document.body.append(bar);
+  }
+  function flushBeforeReload() {
+    try { saveLocal(); } catch (e) {}
+    var go = function () { location.reload(); };
+    try { if (typeof flush === "function") { var p = flush(); if (p && p.then) { p.then(go, go); setTimeout(go, 2500); return; } } } catch (e) {}
+    go();
+  }
+  window.__checkUpdate = checkForUpdate;
+  window.addEventListener("load", function () { setTimeout(function () { checkForUpdate(true); }, 1500); });
+  window.addEventListener("focus", function () { checkForUpdate(false); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) checkForUpdate(false); });
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { try { reg.update(); } catch (e) {} }).catch(function () {}); });
   }
   document.getElementById("voiceBtn").addEventListener("click", openVoice);
   fromHash();
