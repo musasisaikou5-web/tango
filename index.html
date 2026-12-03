@@ -311,6 +311,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
 .vnote { margin: 0; font-size: .78rem; color: var(--muted); }
 .vfoot { display: flex; justify-content: flex-end; }
 .vfoot button { padding: 7px 18px; border-radius: 6px; border: 1px solid var(--accent); font-weight: 600; }
+.talk-link { display: inline-block; text-decoration: none; margin-left: 6px; color: var(--accent); border-color: var(--accent); }
 .voice-link { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 2px 12px; font-size: .82rem; color: var(--muted); margin-top: 10px; }
 
 .cng { background: #e9a99d; }
@@ -447,6 +448,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   <div class="groups" id="groups"></div>
   <div id="homeSide"></div>
   <button class="voice-link" type="button" id="voiceBtn">🔊 発音の設定</button>
+  <a class="voice-link talk-link" href="https://claude.ai/artifact/TxxY3Jo6i9zr5G6jxqJMxE" target="_blank" rel="noopener">🎤 Claude と会話練習</a>
   </aside>
   <div id="home"></div>
   </section>
@@ -1866,7 +1868,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     begin();
   }
   // ---- 新しい版の確認(アプリやデータが更新されたら知らせる) ----
-  var APP_VERSION = "2026-12-03b";
+  var APP_VERSION = "2026-12-03c";
   function fingerprint(str) { var h = 0; for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) | 0; } return str.length + ":" + h; }
   function loadedFp(files) {
     // 読み込み済みの TESTS を、ファイルごとの id で区切って指紋にする
