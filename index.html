@@ -258,7 +258,8 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
   body[data-view="home"] .wrap, body[data-view="deck"] .wrap, body[data-view="stats"] .wrap { max-width: 80rem; }
   body[data-view="study"] .wrap { max-width: 56rem; }
   #v-home:not([hidden]) { display: grid; grid-template-columns: 21rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
-  .home-side { position: sticky; top: max(20px, env(safe-area-inset-top, 0px)); }
+  .home-side { position: sticky; top: max(16px, env(safe-area-inset-top, 0px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 8px; margin-right: -8px; }
+  .home-side .goal-card { margin-top: 0; }
   .home-side .lead { margin-bottom: 18px; }
   .home-side .syncline { margin-top: 0; }
   .home-side .today { flex-direction: column; align-items: stretch; }
@@ -2010,7 +2011,7 @@ input.ans.block { display: block; width: 100%; margin: 8px 0 0; padding: 7px 10p
     begin();
   }
   // ---- 新しい版の確認(アプリやデータが更新されたら知らせる) ----
-  var APP_VERSION = "2026-12-03d";
+  var APP_VERSION = "2026-12-03e";
   function fingerprint(str) { var h = 0; for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) | 0; } return str.length + ":" + h; }
   function loadedFp(files) {
     // 読み込み済みの TESTS を、ファイルごとの id で区切って指紋にする
